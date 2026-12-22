@@ -29,6 +29,7 @@ import { ModelDefinitions, ModelRows, modelInfo, typedModelInfo } from "@earendi
 import { NanModels } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { NAN_MODELS, NAN_TYPED_MODELS } from "./src/nan-catalog.ts";
+import { speakAudio, transcribeAudio } from "./src/server/audio.ts";
 import {
 	ApiChoice,
 	adoptCredential,
@@ -40,6 +41,7 @@ import {
 	withPromptCacheChange,
 } from "./src/server/credentials.ts";
 import { nanFlow } from "./src/server/sign-in.ts";
+import { refreshUsage, Usage } from "./src/server/usage.ts";
 
 /** The provider's name as everyone let in sees it. */
 const PROVIDER_NAME = "NaN";
@@ -80,10 +82,11 @@ export default defineFacet((host: FacetHost<PiRoamPrincipal>, self: FacetSelf) =
 	thingServer(host, NanModels, {
 		// Device policy may restrict making NaN providers (`make`, by the kind's entry or the interface's).
 		policy: { restrict: {} },
-		values: [Credential, Connection, ApiChoice, PromptCacheSettings],
+		values: [Credential, Connection, ApiChoice, PromptCacheSettings, Usage],
 		implement: ({ thing, caller, self }) => {
 			const credential = Credential.at(self, thing);
 			const promptCache = PromptCacheSettings.at(self, thing);
+			const usageValue = Usage.at(self, thing);
 			const connection = Connection.at(self, thing);
 			const api = ApiChoice.at(self, thing);
 			const signedIn = self.derive([credential.value], ([row]) => hasKey(row));
@@ -121,7 +124,7 @@ export default defineFacet((host: FacetHost<PiRoamPrincipal>, self: FacetSelf) =
 				models: MODEL_LIST,
 				modelsRefreshedAt: constant(NO_REFRESH),
 				promptCache: promptCache.value,
-				authorize: async (_args, ctx: Ctx<PiRoamPrincipal>) => authorize(thing, credential.value.value, ctx),
+				authorize: async (_args, ctx: Ctx<PiRoamPrincipal>) => authorize(thing, credential, ctx),
 				signInAgain: async ({ attempt }: { attempt: AttemptId }, ctx: Ctx<PiRoamPrincipal>) => {
 					const token = await adoptCredential(thing, caller, attempt, ctx);
 					await credential.update(
@@ -138,6 +141,33 @@ export default defineFacet((host: FacetHost<PiRoamPrincipal>, self: FacetSelf) =
 				setPromptCache: async (change, ctx) => {
 					await promptCache.update((current) => withPromptCacheChange(current, change), ctx);
 					return promptCache.value.value;
+				},
+				// The kind's own usage snapshot (Usage's value), read whole.
+				usage: usageValue.value,
+				refreshUsage: async ({ days }, ctx: Ctx<PiRoamPrincipal>) =>
+					refreshUsage(thing, usageValue, credential, days, ctx),
+				// The media calls (the kind's `audio` tick): the key from this request's auth, the bytes within the call.
+				transcribe: async ({ audio, name, language, verbose }, ctx: Ctx<PiRoamPrincipal>) => {
+					const { auth } = await authorize(thing, credential, ctx);
+					const text = await transcribeAudio({
+						apiKey: auth.apiKey ?? "",
+						audio,
+						name,
+						...(language === undefined ? {} : { language }),
+						...(verbose === undefined ? {} : { verbose }),
+					});
+					return { text };
+				},
+				speak: async ({ text, voice, format, speed }, ctx: Ctx<PiRoamPrincipal>) => {
+					const { auth } = await authorize(thing, credential, ctx);
+					const made = await speakAudio({
+						apiKey: auth.apiKey ?? "",
+						text,
+						...(voice === undefined ? {} : { voice }),
+						...(format === undefined ? {} : { format }),
+						...(speed === undefined ? {} : { speed }),
+					});
+					return { audio: made.bytes, mimeType: made.mimeType };
 				},
 			};
 		},

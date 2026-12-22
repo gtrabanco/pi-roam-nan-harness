@@ -146,9 +146,10 @@ export const ApiChoice = nanProviderPlugin.thingValue(NanModels, "api", {
  */
 export async function authorize(
 	provider: IdOf<typeof NanModels>,
-	row: CredentialValue,
+	credential: ReturnType<typeof Credential.at>,
 	ctx: Ctx<PiRoamPrincipal>,
 ): Promise<RequestAuth> {
+	const row = credential.value.value;
 	if (!hasKey(row)) {
 		throw invalid("args", `nan-provider: ${provider} has no key`, {
 			message: messages.message("notSignedIn"),
@@ -160,18 +161,17 @@ export async function authorize(
 		{ thing: provider, token: row.token },
 		async (bytes) => {
 			const text = new TextDecoder().decode(bytes);
-			let apiKey = "";
 			try {
-				apiKey = (JSON.parse(text) as { apiKey?: string }).apiKey ?? "";
+				const apiKey = (JSON.parse(text) as { apiKey?: string }).apiKey ?? "";
+				if (apiKey === "") {
+					throw invalid("args", `nan-provider: ${provider}'s stored key is unusable`, {
+						message: messages.message("notSignedIn"),
+					});
+				}
+				return { auth: { apiKey } } satisfies RequestAuth;
 			} finally {
 				bytes.fill(0);
 			}
-			if (apiKey === "") {
-				throw invalid("args", `nan-provider: ${provider}'s stored key is unusable`, {
-					message: messages.message("notSignedIn"),
-				});
-			}
-			return { auth: { apiKey } };
 		},
 		ctx,
 	);

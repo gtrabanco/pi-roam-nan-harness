@@ -4,9 +4,28 @@
 // `use` by the agents that may send models through it. Every facet imports
 // this file.
 
-import { bool, editor, map, method, nul, obj, oneOf, opt, str, union, unknown } from "@earendil-works/pi-roam/v1";
+import {
+	bool,
+	bytes,
+	EpochMs,
+	editor,
+	int,
+	map,
+	method,
+	nul,
+	num,
+	obj,
+	oneOf,
+	opt,
+	type Static,
+	str,
+	union,
+	unknown,
+	viewer,
+} from "@earendil-works/pi-roam/v1";
 import { AttemptId } from "@earendil-works/pi-roam/v1/auth";
 import { ModelProvider } from "@earendil-works/pi-roam/v1/providers";
+import { messages } from "./messages.ts";
 import { nanProviderPlugin } from "./plugin.ts";
 
 /** One request header's value, or none (`null` clears it). */
@@ -19,6 +38,39 @@ export const ConnectionPatch = obj({
 	headers: opt(union([map(HeaderValue), nul()])),
 	authHeader: opt(union([bool(), nul()])),
 });
+
+/** The usage snapshot the kind keeps per thing, as the widget reads it. */
+export const UsageSnapshot = obj({
+	/** `ok` after a read the endpoint answered; the others say why not. */
+	status: oneOf("ok", "noKey", "failed"),
+	/** When the read landed (0: never). */
+	at: EpochMs,
+	/** The window read, inclusive days (30 by default). */
+	days: int({ min: 1, max: 90 }),
+	/** The window's totals (`ok` only). */
+	totals: opt(
+		obj({
+			promptTokens: int(),
+			cachedTokens: int(),
+			completionTokens: int(),
+			apiRequests: int(),
+			credits: num(),
+		}),
+	),
+	/** The billing period (`ok` only; left out when it is not billed in credits). */
+	credits: opt(
+		obj({
+			allowance: num(),
+			used: num(),
+			remaining: num(),
+			packCredits: num(),
+			frozen: bool(),
+		}),
+	),
+});
+
+/** The usage snapshot the kind keeps per thing (see `UsageSnapshot`). */
+export type UsageSnapshot = Static<typeof UsageSnapshot>;
 
 /** A partial connection change (see `ConnectionPatch`). */
 export type ConnectionPatch = {
@@ -42,12 +94,48 @@ export const NanModels = nanProviderPlugin.thing("nan", {
 		baseUrl: str({ min: 1, max: 2000 }),
 		api: oneOf("openai-completions", "openai-responses"),
 		authHeader: bool(),
+		usage: UsageSnapshot,
 	},
 	methods: {
 		/** Changes the connection's address (Manage's): an https URL (the key travels only over TLS). */
 		setConnection: method(ConnectionPatch, unknown()),
+		/** Reads NaN's usage now (Usage's): the totals of the last `days`, and the credits. */
+		refreshUsage: method(obj({ days: opt(int({ min: 1, max: 90 })) }), UsageSnapshot),
+		/** Transcribes `audio` (Whisper): its text, or the verbose JSON. */
+		transcribe: method(
+			obj({
+				audio: bytes({ max: 25 * 1024 * 1024 }),
+				name: str({ min: 1, max: 200 }),
+				language: opt(str({ min: 2, max: 20 })),
+				verbose: opt(bool()),
+			}),
+			obj({ text: str({ max: 500_000 }) }),
+		),
+		/** Speaks `text` (Kokoro): the audio's bytes and its container. */
+		speak: method(
+			obj({
+				text: str({ min: 1, max: 10_000 }),
+				voice: opt(str({ min: 2, max: 40 })),
+				format: opt(oneOf("mp3", "wav", "flac", "aac", "pcm", "opus")),
+				speed: opt(num()),
+			}),
+			obj({ audio: bytes({ max: 25 * 1024 * 1024 }), mimeType: oneOf("mp3", "wav", "flac", "aac", "pcm", "opus") }),
+		),
 	},
-	ticks: {},
+	ticks: {
+		refresh: {
+			label: messages.message("tickUsage"),
+			gives: ["read", "refreshUsage"],
+			for: "people",
+			atLeast: editor,
+		},
+		// The agents' media calls: Use's own consent, beside the authorize it races.
+		audio: {
+			label: messages.message("tickAudio"),
+			gives: ["transcribe", "speak"],
+			atLeast: viewer,
+		},
+	},
 	input: obj({
 		baseUrl: opt(str({ min: 1, max: 2000 })),
 		api: opt(oneOf("openai-completions", "openai-responses")),

@@ -7,6 +7,7 @@
 
 import type { Api, Model, Provider } from "@earendil-works/pi-roam/v1";
 import { openAICompletionsApi, openAIResponsesApi, type ProviderStreams } from "@earendil-works/pi-roam/v1/worker";
+import { createNanImagesApi } from "./src/nan-images.ts";
 import { nanGuardedApi } from "./src/nan-requests.ts";
 
 /** The APIs the kind's models ride, both behind the defense chain. */
@@ -37,5 +38,9 @@ export function nanProvider(): Provider {
 		getModels: (): readonly Model<Api>[] => [],
 		stream: (model, context, options) => streamsOf(model.api).stream(model, context, options),
 		streamSimple: (model, context, options) => streamsOf(model.api).streamSimple(model, context, options),
+		// The image models the kind lists (`typed` on the server): the session's `generate_images`
+		// fetches one for the call and dispatches here; the key travels as the request's `apiKey`,
+		// laid over the options by pi-ai's `Models` (the request auth of the held provider).
+		generateImages: createNanImagesApi().generateImages,
 	};
 }
