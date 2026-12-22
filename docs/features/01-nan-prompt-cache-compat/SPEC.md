@@ -250,6 +250,8 @@ yet. A folded row leaves this table and becomes a `## Log` line.
 - **E18** — 2026-12-23, `rg -n 'sessionAffinity|promptCacheKeyMode|MidConvoToolAdditions|samplingParamsByThinkingLevel' src/` · exit 1 · no matches — no secondary lever adopted (O6)
 - **E19** — 2026-12-23, `bun -e` catalog-shape probe over `NAN_MODELS` + `MANUAL_OVERRIDES` · exit 0 · the trio carries `promptCache {short:300,long:3600}`, `cacheControlFormat: "anthropic"` and `supportsLongCacheRetention: true` on both sides; 0 of 25 non-scoped models carries any of them (O1, O7)
 - **E20** — 2026-12-23, `npm test` on the full suite plus the new catalog-shape file · exit 0 · 24 pass / 1 skipped; the sanitizer cases (E6) and the P3 catalog-shape cases (E11) both green
+- **E21** — 2026-12-23, supporting files touched by this unit (changed outside the phase code set, logged here per `relevant-files`): `README.md` (the probe usage note, P4), `docs/features/01-nan-prompt-cache-compat/decisions.md` (the open-questions ledger, protected-path rows and the diff-size exception), `docs/LOGS.md` (the session journal rows written by the log-session hook), `docs/workflow/SKILL_CONTEXT_BUDGETS.json` (the P1 prerequisite tab reindent, commit 7822f34, content unchanged). `agentic-workflow relevant-files docs/features/01-nan-prompt-cache-compat/SPEC.md --base main` exits 0 after this line is logged.
+- **E22** — 2026-12-23, `agentic-workflow diff-guard --base main --json` · exit 1 · `{"lines":791,"files":16,...}` — BREACH over the unit's whole branch (documented exception in `decisions.md` D-23-1; nothing shrunk to fit).
 
 ## Next
 
