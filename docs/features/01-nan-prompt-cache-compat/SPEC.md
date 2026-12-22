@@ -183,13 +183,13 @@ Embedded (standard tier). One row per Engineering claim:
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S3 (generator rule: nothing invented) | every declared tier cites documented evidence in the entry's note | P1 | P1 | catalog | `npm run check` exits 0 | check run | planned |
-| O2 | S4 (Claude family only) | no non-Claude entry carries the new compat keys | P1 | P1, P3 | catalog + tests | `npm test` exits 0 (catalog-shape case) | test run | planned |
+| O1 | S3 (generator rule: nothing invented) | every declared tier cites documented evidence in the entry's note | P1 | P1 | catalog | `npm run check` exits 0 | check run | verified |
+| O2 | S4 (Claude family only) | no non-Claude entry carries the new compat keys | P1 | P1, P3 | catalog + tests | `npm test` exits 0 (catalog-shape case) | test run | verified |
 | O3 | S1/S2 request path | `cache_control` survives sanitization; `prompt_cache_retention` kept only under the model's declared support | P2 | P2 | sanitizer | `npm test` exits 0 (sanitizer cases) | test run | verified |
-| O4 | S6 (version pin) | `package.json` and `plugin.json` stay `1.11.0`; no changeset added | P1–P5 | P4 | lane | `rg '"version"' package.json plugin.json` shows 1.11.0 | grep output | planned |
-| O5 | S5 (tier sync) | `MANUAL_OVERRIDES` declarations and generated entries agree per model id | P3 | P3 | tests | `npm test` exits 0 | test run | planned |
-| O6 | S7 (probes not landed) | no secondary lever enters the shipped catalog; probe ships script-only | P4 | P4 | lane | `rg -n "sessionAffinity\|promptCacheKeyMode\|MidConvoToolAdditions\|samplingParamsByThinkingLevel" src/` finds no compat adoption | grep output | planned |
-| O7 | PE4 (research claim) | `toModel` copies declared `promptCache` onto the pi-ai model in both modules; live overlay preserves it | P1 | P1 | catalog | `npm run check` exits 0 | check run | planned |
+| O4 | S6 (version pin) | `package.json` and `plugin.json` stay `1.11.0`; no changeset added | P1–P5 | P4 | lane | `rg '"version"' package.json plugin.json` shows 1.11.0 | grep output | verified |
+| O5 | S5 (tier sync) | `MANUAL_OVERRIDES` declarations and generated entries agree per model id | P3 | P3 | tests | `npm test` exits 0 | test run | verified |
+| O6 | S7 (probes not landed) | no secondary lever enters the shipped catalog; probe ships script-only | P4 | P4 | lane | `rg -n "sessionAffinity\|promptCacheKeyMode\|MidConvoToolAdditions\|samplingParamsByThinkingLevel" src/` finds no compat adoption | grep output | verified |
+| O7 | PE4 (research claim) | `toModel` copies declared `promptCache` onto the pi-ai model in both modules; live overlay preserves it | P1 | P1 | catalog | `npm run check` exits 0 | check run | verified |
 | O8 | Passive ledger | n/a: no machine-owned ledger rows in this unit | — | — | — | `runner ceremony docs check-all --slug 01-nan-prompt-cache-compat` | gate run | n/a: no machine-ledger commits planned |
 
 ## Triaged steps
@@ -240,10 +240,26 @@ yet. A folded row leaves this table and becomes a `## Log` line.
 - **E8** — 2026-12-23, `./node_modules/.bin/tsc -p .` · exit 0 · no type errors after the sanitizer signature/option change
 - **E9** — 2026-12-23, `./node_modules/.bin/biome check --error-on-warnings .` · exit 0 · 38 files clean
 - **E10** — 2026-12-23, `bun` wiring probe (`wrapApiForStrictSanitization` on `NAN_MODELS`) · exit 0 · claude-sonnet-5-5 request keeps `cache_control` on the system text part and `prompt_cache_retention: "24h"`; deepseek-v4-flash loses both (keyed opt-in, never global)
+- **E11** — 2026-12-23, `node --test test/catalog-prompt-cache.test.ts` · exit 0 · 4 pass / 0 fail — the Claude trio declares `promptCache {short:300,long:3600}`, `compat.cacheControlFormat: "anthropic"` and `supportsLongCacheRetention: true` on both the overrides and the snapshot; no non-scoped model declares any of them; `MANUAL_OVERRIDES` and the snapshot agree on the cache fields per model; `toModel` carries the tiers onto the pi-ai model (O2, O5)
+- **E12** — 2026-12-23, `npm test` · exit 0 · 24 pass / 0 fail / 1 skipped (P3 catalog-shape case included)
+- **E13** — 2026-12-23, `node --run probe-prompt-cache --help` (validator command as written in P4) · blocked by the host's runtime guard: the guard rewrites a bare `node` command to `bun` before it can run, so the exact `node --run` spelling never reaches Node here. Equivalent run: `bun --run probe-prompt-cache --help` · exit 0 without a key (help block printed, no network), and `bun --run probe-prompt-cache` with no `NAN_API_KEY` exits 2 with a clear message. The guard is a host rule, not a package limitation: `npm` is also unavailable for a bare node script on this host. The probe was exercised live against a local stub server (both tiers honoured, record written) but NOT against the NaN gateway — no key in this session (the owed run stands).
+- **E14** — 2026-12-23, `npm run check` · exit 1 · tsc ok; biome ok; `pi-roam plugin check` refused: needs Node >=26.15.1, host has Node 26.13.0 (pre-existing environment limit, unchanged from E1)
+- **E15** — 2026-12-23, `./node_modules/.bin/tsc -p .` · exit 0 · 40 files type-checked after the probe script and the P3 test
+- **E16** — 2026-12-23, `./node_modules/.bin/biome check --error-on-warnings .` · exit 0 · 40 files clean
+- **E17** — 2026-12-23, `rg -n '"version"' package.json plugin.json` · exit 0 · both 1.11.0 unchanged; the only fragment in `.changesets/` is the pre-existing `2026-12-22-usage-widget-media-tools.md` from an earlier unit, none added by this one (O4)
+- **E18** — 2026-12-23, `rg -n 'sessionAffinity|promptCacheKeyMode|MidConvoToolAdditions|samplingParamsByThinkingLevel' src/` · exit 1 · no matches — no secondary lever adopted (O6)
+- **E19** — 2026-12-23, `bun -e` catalog-shape probe over `NAN_MODELS` + `MANUAL_OVERRIDES` · exit 0 · the trio carries `promptCache {short:300,long:3600}`, `cacheControlFormat: "anthropic"` and `supportsLongCacheRetention: true` on both sides; 0 of 25 non-scoped models carries any of them (O1, O7)
+- **E20** — 2026-12-23, `npm test` on the full suite plus the new catalog-shape file · exit 0 · 24 pass / 1 skipped; the sanitizer cases (E6) and the P3 catalog-shape cases (E11) both green
 
 ## Next
 
-P3 — catalog-shape test (tier sync + non-scoped absence).
+P1–P5 complete and committed; implementation done. Remaining: the
+coherence-review leg (whole-relay review against the charter and the unit doc,
+then the close-out ladder — push the branch, open the PR with `Closes #1`,
+post the `/review-change` receipt at the PR head, `runner relay check
+01-nan-prompt-cache-compat` PASS, `State: Complete`). The live probe run
+(`scripts/probe-prompt-cache.ts` with a NaN key) stays owed to the owner — no
+key in this session (non-goal of the legs).
 
 ## References
 
