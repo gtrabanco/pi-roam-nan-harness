@@ -230,6 +230,11 @@ yet. A folded row leaves this table and becomes a `## Log` line.
   don't upgrade versión because it is not published package, first published version will be 1.11.0
   ```
 - **D1** — 2026-12-22, owner decision (relay seam `ask`): execution runs as Relay legs. Packet checked PASS (`relay check` + `relay budget`); leg 1 dispatches phase P1.
+- **E1** — 2026-12-22 17:11, `npm run check` · exit 1 · tsc ok; biome ok; pi-roam plugin check refused: needs Node >=26.15.1, this host has Node 26.13.0 (pre-existing environment limit)
+- **E2** — 2026-12-22 17:11, `npm test` · exit 0 · 16 pass / 0 fail / 1 skipped (suite unchanged: no catalog-shape case yet — P3)
+- **E3** — 2026-12-22 17:11, `rg -n '"version"' package.json plugin.json` · exit 0 · package.json:3 and plugin.json:4 both 1.11.0; no changeset fragment added (O4)
+- **E4** — 2026-12-22 17:11, `rg -n 'sessionAffinity|promptCacheKeyMode|MidConvoToolAdditions|samplingParamsByThinkingLevel' src/` · exit 1 · no matches — no secondary lever adopted (O6)
+- **E5** — 2026-12-22 17:11, `bun -e 'NAN_MODELS filter claude-'` · exit 0 · claude-haiku-5-5/claude-opus-5-5/claude-sonnet-5-5 each carry promptCache {short:300,long:3600}, compat.cacheControlFormat anthropic, supportsLongCacheRetention true; no non-claude model carries any o
 
 ## Next
 

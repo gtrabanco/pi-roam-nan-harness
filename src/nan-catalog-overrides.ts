@@ -28,6 +28,8 @@
  * divergence.
  */
 
+import type { ModelPromptCache } from "@earendil-works/pi-roam/v1/worker";
+
 export interface ManualModelOverride {
 	/** Display name. */
 	name?: string;
@@ -103,6 +105,32 @@ export interface ManualModelOverride {
 	 * that was never probed (no measurement, no claim).
 	 */
 	midConvoSystemMessages?: boolean;
+	/**
+	 * Per-model `compat.cacheControlFormat`, applied over NAN_COMPAT
+	 * (pi-ai 1.11.0 prompt-cache compat). `"anthropic"` makes pi-ai's
+	 * request path emit `cache_control` content blocks (the system prompt,
+	 * the last tool and the last conversation message) instead of a plain
+	 * string prompt, which is what NaN's prompt cache reads (docs: "Prompt
+	 * caching with cache_control content blocks (5-minute default, or ttl
+	 * 1h)"). Declared only where the card documents it — the Claude trio.
+	 */
+	cacheControlFormat?: "anthropic";
+	/**
+	 * Per-model `compat.supportsLongCacheRetention`, applied over NAN_COMPAT.
+	 * When true, pi-ai's `getCompatCacheControl` marks the `cache_control`
+	 * block with `ttl: "1h"` and the request body carries
+	 * `prompt_cache_retention: "24h"` under long retention. Declared only
+	 * where the card documents the ttl 1h option — the Claude trio, gated on
+	 * the probe evidence recorded in their notes.
+	 */
+	supportsLongCacheRetention?: boolean;
+	/**
+	 * Per-model `promptCache` tiers (seconds per retention tier). Read by
+	 * pi-ai's request path and by Pi Roam's Settings retention rows
+	 * (`tiersIn`). A tier is declared only for a lifetime the model's card
+	 * documents; a model with no documented tier carries no `promptCache`.
+	 */
+	promptCache?: ModelPromptCache;
 	/** Required provenance note; emitted verbatim onto the generated entry. */
 	note: string;
 }
@@ -369,6 +397,19 @@ const SEVEN_NEW_MODEL_NOTE_PREFIX =
 	"listed by the live GET https://api.nan.builders/v1/models (checked 2026-12-11) with mode chat and its own context/output ceilings, and documented in https://nan.builders/docs/models (checked 2026-12-11); models.dev provider nan does not list it, so it enters as a manual-only entry. ";
 
 /**
+ * Provenance for the prompt-cache compat the Claude trio declares (pi-ai
+ * 1.11.0, S1/S2/S4). The card's Caching row is the documented evidence for
+ * every value: `cacheControlFormat: "anthropic"` (pi-ai's
+ * `getCompatCacheControl` gate), `supportsLongCacheRetention: true` (only the
+ * card's own ttl 1h option), and `promptCache: { short: 300, long: 3600 }`
+ * (5-minute default, 1-hour long tier). The live probe that would widen these
+ * tiers beyond the Claude family is owed to the owner (`scripts/probe-prompt-cache.ts`);
+ * no other model declares them.
+ */
+const PROMPT_CACHE_NOTE =
+	" promptCache { short: 300, long: 3600 }, cacheControlFormat 'anthropic' and supportsLongCacheRetention true: the card's Caching row states 'Prompt caching with cache_control content blocks (5-minute default, or ttl 1h)', which is the documented evidence for the 300s short tier and the 3600s long tier (https://nan.builders/docs/models, checked 2026-12-11). pi-ai's getCompatCacheControl emits cache_control on the system prompt, last tool and last conversation message only when cacheControlFormat is 'anthropic', and adds ttl:'1h' + prompt_cache_retention:'24h' only when supportsLongCacheRetention is true and the request runs at long retention; the Claude trio is the only family whose card documents the ttl 1h option, so no other catalog model declares any of these keys.";
+
+/**
  * The three GPT models share their reasoning contract (`none`/`minimal` → low,
  * `max` → `xhigh`) and the 272,000-token long-prompt boundary; only the ability
  * to turn reasoning off and the tool surface differ.
@@ -478,6 +519,9 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 		reasoningEffortValues: ["none", "low", "medium", "high", "max"],
 		thinkingLevelMap: { off: "none", minimal: "low", xhigh: "max", max: "max" },
 		midConvoSystemMessages: true,
+		cacheControlFormat: "anthropic",
+		supportsLongCacheRetention: true,
+		promptCache: { short: 300, long: 3600 },
 		note:
 			"Claude Haiku 5.5, Anthropic's fast Claude model; a NaN chat model " +
 			SEVEN_NEW_MODEL_NOTE_PREFIX +
@@ -488,7 +532,8 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 			"Structured output: the 2026-12-11 card said json_schema with json_object unenforced, but the 2026-12-14 wire publishes `supports_response_schema: false` and `supports_json_object: false` for the trio, so the minimal output is text (issue #101 addendum, D-101-15). " +
 			"Caching: 'Prompt caching with cache_control content blocks (5-minute default, or ttl 1h)', and the write is billed on its own rate — the cacheWrite field pi's cost type carries but this catalog never filled. " +
 			"Billing: 5 credits per 1M input tokens, 0.5 per 1M cache reads, 25 per 1M output, 6.25 credits per 1M written to the 5-minute cache (10 for the 1-hour cache). A prompt over 100,000 tokens (cached and cache-write tokens included) bills the whole request at 5x those rates: 25 / 2.5 / 125, cache writes 31.25 (50 for 1 hour). Cost stays 0 per the 2026-11-17 credit-pool decision; read the rates from this note. " +
-			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~7.3k with explicit `cache_control` scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens both arms reported 0, and at ~7.3k COLLAPSE reported 0 against IN-PLACE's 6,932 cached prompt tokens — a large gain. The prompt carried an explicit `cache_control` block, which this model's caching requires. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree).",
+			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~7.3k with explicit `cache_control` scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens both arms reported 0, and at ~7.3k COLLAPSE reported 0 against IN-PLACE's 6,932 cached prompt tokens — a large gain. The prompt carried an explicit `cache_control` block, which this model's caching requires. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree)." +
+			PROMPT_CACHE_NOTE,
 	},
 	"claude-sonnet-5-5": {
 		name: "Claude Sonnet 5.5",
@@ -500,6 +545,9 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 		reasoningEffortValues: ["none", "low", "medium", "high", "max"],
 		thinkingLevelMap: { off: "none", minimal: "low", xhigh: "max", max: "max" },
 		midConvoSystemMessages: true,
+		cacheControlFormat: "anthropic",
+		supportsLongCacheRetention: true,
+		promptCache: { short: 300, long: 3600 },
 		note:
 			"Claude Sonnet 5.5, Anthropic's Claude model for agents and coding; a NaN chat model " +
 			SEVEN_NEW_MODEL_NOTE_PREFIX +
@@ -509,7 +557,8 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 			"Tools: client-side tools only; server tools (web_fetch, code_execution, MCP and the like) answer 400, and the 2026-12-14 wire confirms `/v1/chat/completions` in its `function_calling_endpoints`. Structured output: the same wire publishes `supports_response_schema: false` and `supports_json_object: false`, so text is the only output (issue #101 addendum, D-101-15). " +
 			"Caching: cache_control content blocks, 5-minute default or ttl 1h, written to its own billed rate. " +
 			"Billing: 'credits · larger model', 100 credits per 1M input tokens, 5 per 1M cache reads, 500 per 1M output, 125 credits per 1M written to the 5-minute cache (200 for the 1-hour cache). No long-prompt rate. Cost stays 0 per the 2026-11-17 credit-pool decision. " +
-			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~7.2k with explicit `cache_control` scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens both arms reported 0, and at ~7.2k the warm-up reported 6,895 cached tokens (the metric works on this route) while both COLLAPSE and IN-PLACE reported 0 — so the delta is neutral: no cache on either shape, and the in-place form is never worse. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree).",
+			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~7.2k with explicit `cache_control` scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens both arms reported 0, and at ~7.2k the warm-up reported 6,895 cached tokens (the metric works on this route) while both COLLAPSE and IN-PLACE reported 0 — so the delta is neutral: no cache on either shape, and the in-place form is never worse. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree)." +
+			PROMPT_CACHE_NOTE,
 	},
 	"claude-opus-5-5": {
 		name: "Claude Opus 5.5",
@@ -521,6 +570,9 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 		reasoningEffortValues: ["none", "low", "medium", "high", "max"],
 		thinkingLevelMap: { off: "none", minimal: "low", xhigh: "max", max: "max" },
 		midConvoSystemMessages: true,
+		cacheControlFormat: "anthropic",
+		supportsLongCacheRetention: true,
+		promptCache: { short: 300, long: 3600 },
 		note:
 			"Claude Opus 5.5, Anthropic's most capable Claude model; a NaN chat model " +
 			SEVEN_NEW_MODEL_NOTE_PREFIX +
@@ -530,7 +582,8 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 			"Tools: client-side tools only; server tools (web_fetch, code_execution, MCP and the like) answer 400, and the 2026-12-14 wire confirms `/v1/chat/completions` in its `function_calling_endpoints`. Structured output: the same wire publishes `supports_response_schema: false` and `supports_json_object: false`, so text is the only output (issue #101 addendum, D-101-15). " +
 			"Caching: cache_control content blocks, 5-minute default or ttl 1h, written to its own billed rate. " +
 			"Billing: 'credits · larger model', 200 credits per 1M input tokens, 10 per 1M cache reads, 1,000 per 1M output, 250 credits per 1M written to the 5-minute cache (400 for the 1-hour cache). No long-prompt rate. Cost stays 0 per the 2026-11-17 credit-pool decision. " +
-			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~7.2k with explicit `cache_control` scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens both arms reported 0, and at ~7.2k the warm-up reported 6,895 cached tokens (the metric works on this route) while both COLLAPSE and IN-PLACE reported 0 — so the delta is neutral: no cache on either shape, and the in-place form is never worse. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree).",
+			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~7.2k with explicit `cache_control` scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens both arms reported 0, and at ~7.2k the warm-up reported 6,895 cached tokens (the metric works on this route) while both COLLAPSE and IN-PLACE reported 0 — so the delta is neutral: no cache on either shape, and the in-place form is never worse. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree)." +
+			PROMPT_CACHE_NOTE,
 	},
 };
 

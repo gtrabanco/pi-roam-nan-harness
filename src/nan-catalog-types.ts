@@ -4,7 +4,7 @@
  * provenance-backed. Types ride `@earendil-works/pi-roam/v1/worker`, which
  * re-exports pi-ai's root.
  */
-import type { OpenAICompletionsCompat, ThinkingLevelMap } from "@earendil-works/pi-roam/v1/worker";
+import type { ModelPromptCache, OpenAICompletionsCompat, ThinkingLevelMap } from "@earendil-works/pi-roam/v1/worker";
 
 export interface GeneratedModelEntry {
 	id: string;
@@ -30,6 +30,14 @@ export interface GeneratedModelEntry {
 	thinkingLevelMap?: ThinkingLevelMap;
 	/** Compat applied to every NaN-compatible model (LiteLLM-confirmed). */
 	compat?: OpenAICompletionsCompat;
+	/**
+	 * Prompt cache lifetimes per retention tier (seconds). Read by pi-ai's
+	 * request path (`compat.cacheControlFormat` gates the emission) and by
+	 * Pi Roam's Settings retention rows (`tiersIn`), which read each model's
+	 * `promptCache` off its pi-ai definition. A tier is declared only for a
+	 * model whose card documents the lifetime.
+	 */
+	promptCache?: ModelPromptCache;
 	/** Streaming API: default `openai-completions`; `"openai-responses"` (#110). */
 	api?: "openai-completions" | "openai-responses";
 	/** Tools accepted on /v1/chat/completions only at reasoning_effort none. */
