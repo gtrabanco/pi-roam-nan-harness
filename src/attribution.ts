@@ -40,9 +40,9 @@ export const PROVIDER_ATTRIBUTION_HEADER = "X-Pi-Provider";
 export const PROVIDER_ATTRIBUTION_OPTOUT_ENV = "NAN_NO_ATTRIBUTION";
 
 /** Package identity used as the header value prefix (npm scope without the `@`). */
-const PACKAGE_IDENTITY = "gtrabanco/pi-roam-nan-provider";
+const PACKAGE_IDENTITY = "gtrabanco/pi-roam-nan-harness";
 
-const ATTRIBUTION_CACHE_KEY = Symbol.for("gtrabanco.pi-roam-nan-provider.attribution");
+const ATTRIBUTION_CACHE_KEY = Symbol.for("gtrabanco.pi-roam-nan-harness.attribution");
 
 interface AttributionCache {
 	value?: string;

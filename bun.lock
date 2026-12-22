@@ -3,7 +3,7 @@
   "configVersion": 0,
   "workspaces": {
     "": {
-      "name": "pi-roam-nan-provider",
+      "name": "pi-roam-nan-harness",
       "devDependencies": {
         "@biomejs/biome": "2.3.5",
         "@earendil-works/pi-roam": "1.11.0",
