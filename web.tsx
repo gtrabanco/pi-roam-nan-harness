@@ -27,6 +27,7 @@ import {
 	ValueRow,
 } from "@earendil-works/pi-roam/v1/web";
 import { SignInForm } from "@earendil-works/pi-roam/v1/web/auth";
+import { useState } from "react";
 import { NanModels, type UsageSnapshot } from "./contract.ts";
 import { messages } from "./messages.ts";
 
@@ -49,7 +50,7 @@ export default defineFacet((_host, self) => {
 });
 
 /** The make form: the address, then the key (the flow's one way), the Make ready with both. */
-function NanMake(props: MakeProps<InputOf<typeof NanModels>>) {
+export function NanMake(props: MakeProps<InputOf<typeof NanModels>>) {
 	const { onState, blocked, prefill } = props;
 	void props;
 	const { t } = useMessages(messages);
@@ -59,7 +60,7 @@ function NanMake(props: MakeProps<InputOf<typeof NanModels>>) {
 		const url = address.trim();
 		if (!/^https:\/\//.test(url)) return { kind: "missing", line: t("badUrl") };
 		if (done === undefined) return { kind: "missing", line: t("keyNeeded") };
-		return { kind: "ready", input: { baseUrl: url, attempt: done }, name: new URL(url).host };
+		return { kind: "ready", input: { baseUrl: url, attempt: done }, name: t("providerName") };
 	}, [address, done, t]);
 	return (
 		<div data-nan-make={blocked ? "blocked" : ""} inert={blocked}>
@@ -81,14 +82,16 @@ function NanMake(props: MakeProps<InputOf<typeof NanModels>>) {
 }
 
 /** The Settings part: the connection as stored, and the usage widget. */
-function NanSettings({
+export function NanSettings({
 	held,
 	readOnly,
 }: import("@earendil-works/pi-roam/v1/web").ThingSettingsProps<typeof NanModels>) {
 	const { t } = useMessages(messages);
 	const usage = useWatch(held.can.read?.usage);
 	const address = useWatch(held.can.read?.baseUrl);
-	const edit = readOnly ? undefined : held.can.edit;
+	// The Usage tick (`refresh`) gives the read and `refreshUsage`; the face shows
+	// the Refresh action only for a reader with it and a writable face.
+	const refresh = readOnly ? undefined : held.can.refresh?.refreshUsage;
 	const action = useAction(held);
 	if (usage === undefined) return null;
 	return (
@@ -96,9 +99,9 @@ function NanSettings({
 			<RowHeading>{t("connectionTitle")}</RowHeading>
 			<ValueRow label={t("address")} value={address ?? ""} />
 			<UsageWidget raw={usage} />
-			{edit === undefined ? null : (
+			{refresh === undefined ? null : (
 				<UsageActions
-					onRefresh={(days) => action.run((ctx) => edit.refreshUsage({ days }, ctx))}
+					onRefresh={(days) => action.run((ctx) => refresh({ days }, ctx))}
 					pending={action.pending}
 					error={action.error}
 				/>
@@ -136,7 +139,7 @@ function UsageWidget({ raw }: { raw: UsageSnapshot }) {
 			/>
 			<ValueRow label={t("usageOutputTokens")} value={fmt(totals.completionTokens)} />
 			<ValueRow label={t("usageRequests")} value={fmt(totals.apiRequests)} />
-			<ValueRow label={t("usageWindow")} value={t.usageWindowDays(raw.days)} />
+			<ValueRow label={t("usageWindow")} value={t("usageWindowDays", raw.days)} />
 		</RowList>
 	);
 }

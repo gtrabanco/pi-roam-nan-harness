@@ -1,0 +1,156 @@
+// The NaN provider's web face on page stand-ins (`/v1/testing/page`):
+// the Settings part held as its host holds it, and the Make form the host's
+// make step draws. These are the tests that would have caught the install
+// failures tsc cannot see — the "Can't find variable: useState" crash (a free
+// variable at render time), the missing `t("key", n)` argument form, the row
+// tokens with no built-in loaded — before a rollout. Run with
+// `node --import @earendil-works/pi-roam/v1/testing/page --test
+// ./test/web-settings.test.tsx` (the `.tsx`: page stand-ins' tests).
+import assert from "node:assert/strict";
+import { after, before, beforeEach, it } from "node:test";
+import { BACKGROUND_CONTEXT as context, invalid } from "@earendil-works/pi-roam/v1";
+import { ids } from "@earendil-works/pi-roam/v1/testing";
+import { type PageStandIns, pageStandIns, standIn, standInValue } from "@earendil-works/pi-roam/v1/testing/page";
+import { useThing } from "@earendil-works/pi-roam/v1/web";
+import { waitFor } from "@testing-library/dom";
+import { NanModels, type UsageSnapshot } from "../contract.ts";
+import { messages } from "../messages.ts";
+import nanWeb, { NanMake, NanSettings } from "../web.tsx";
+
+const pi = ids.workspace("pi");
+const provider = ids.thing("nan1", NanModels);
+/** The plugin's own translator: the words the page draws for a key. */
+const t = messages as unknown as (key: string, ...args: readonly unknown[]) => string;
+
+/** A snapshot the endpoint's happy read returns. */
+const SNAPSHOT: UsageSnapshot = {
+	status: "ok",
+	at: 1766400000000 as unknown as UsageSnapshot["at"],
+	days: 30,
+	totals: { promptTokens: 1200, cachedTokens: 200, completionTokens: 300, apiRequests: 5, credits: 0 },
+	credits: { allowance: 100, used: 7, remaining: 93, packCredits: 0, frozen: false },
+};
+
+/** A part's route: none (a Settings face takes no route piece). */
+const NO_ROUTE = { value: undefined, inner: [], go: () => {}, replace: () => {} };
+
+let page: PageStandIns;
+/** Whether the stand-in's refresh read refuses (as a failed endpoint read would). */
+let refusing = false;
+/** The snapshot the stand-in serves, watched like the server's own. */
+let snapshot: ReturnType<typeof standInValue<UsageSnapshot>>;
+
+// One page for every case: building the facet (and the things built-in the row
+// tokens come from) is the slow part, seconds in the first case only.
+before(async () => {
+	snapshot = standInValue<UsageSnapshot>(SNAPSHOT);
+	page = await pageStandIns(
+		{
+			tree: {
+				workspace: pi,
+				kind: ids.kind("pi.things.pi"),
+				name: "Root",
+				things: [{ thing: provider, kind: NanModels.name, name: "NaN", ticks: ["read", "manage", "refresh"] }],
+			},
+			serve: [
+				standIn(NanModels, ({ self }) => ({
+					baseUrl: standInValue("https://api.nan.builders/v1").watch(self),
+					api: standInValue("openai-completions").watch(self),
+					authHeader: standInValue(true).watch(self),
+					// The interface's state the providers plugin's kind carries (its
+					// `implements`): the face and the models' readers watch it.
+					info: standInValue({
+						providerType: "nan",
+						providerName: "NaN Builders",
+						method: "api_key",
+						status: "signedIn",
+						catalog: { kind: "listed" },
+						details: "",
+					} as never).watch(self),
+					models: standInValue({ rows: [], moreAfter: null } as never).watch(self),
+					modelsRefreshedAt: standInValue({ kind: "refreshed", at: 1766400000000 } as never).watch(self),
+					promptCache: standInValue({ retention: "short", warm: false } as never).watch(self),
+					// A stand-in implements every contract member, the interface's
+					// methods included; these the faces under test never call.
+					setConnection: async () => null,
+					transcribe: async () => ({ text: "" }),
+					speak: async () => ({ audio: new Uint8Array(), mimeType: "mp3" }),
+					signInAgain: async () => null,
+					refreshModels: async () => null,
+					setPromptCache: async () => ({ retention: "short", warm: false }),
+					authorize: async () => ({ auth: { apiKey: "sk-test-nan", baseUrl: "https://api.nan.builders/v1" } }),
+					usage: snapshot.watch(self),
+					refreshUsage: async ({ days }: { days?: number }) => {
+						if (refusing) {
+							throw invalid("args", "nan: the read failed", {
+								message: { namespace: "gtrabanco.nan", key: "usageFailed", params: [] },
+							});
+						}
+						return { ...snapshot.value, days: days ?? SNAPSHOT.days };
+					},
+				})),
+			],
+			// The things plugin's real page facet: the row tokens (`ValueRow`,
+			// `RowList`, …) are its component registrations; without it the face
+			// renders its stack with nothing inside it.
+			builtIns: ["things"],
+			facets: [{ name: "gtrabanco.nan", facet: nanWeb }],
+		},
+		context,
+	);
+});
+
+beforeEach(() => {
+	refusing = false;
+	snapshot.set(SNAPSHOT);
+});
+
+after(() => page.close(context));
+
+/** The Settings face, held as its host holds it. */
+function Settings() {
+	// The face reads `usage` through the read tick (`useWatch(held.can.read?.usage)`), nothing through `data`.
+	const hold = useThing(NanModels, pi, provider, [] as const);
+	return hold.kind === "ready" ? (
+		<NanSettings held={hold.held} readOnly={false} kept={null} route={NO_ROUTE} thing={provider} workspace={pi} />
+	) : null;
+}
+
+/** The Make form, with the props a host's make step hands it. */
+function Make() {
+	return <NanMake workspace={pi} blocked={false} onState={() => {}} />;
+}
+
+it("draws the stored connection's rows (a render with hooks runs, no free-variable crash)", async () => {
+	page.render(<Settings />);
+	await waitFor(() => assert.ok(page.screen.getByText("https://api.nan.builders/v1"), "the address row's value"));
+	assert.deepEqual(page.errors, [], "no render error");
+});
+
+it("shows the usage rows for a stored ok snapshot (credits, window, cache share)", async () => {
+	page.render(<Settings />);
+	await waitFor(() => assert.ok(page.screen.getByText("93 / 100"), "the credits row"));
+	assert.ok(page.screen.getByText(t("usageWindowDays", 30)), "the window row's value");
+	assert.ok(page.screen.getByText("1,200 (cached 17%)"), "the input row's cache share");
+	assert.deepEqual(page.errors, []);
+});
+
+it("answers a refused refresh with the error line and keeps the stored rows", async () => {
+	page.render(<Settings />);
+	await waitFor(() => assert.ok(page.screen.getByText("https://api.nan.builders/v1")));
+	refusing = true;
+	await page.user.click(await page.screen.findByRole("button", { name: t("usageRefresh") }));
+	await waitFor(() => assert.ok(document.querySelector("[data-error-line]") !== null, "the refusal's line"));
+	// The stored rows still stand: the failed read replaced nothing.
+	assert.ok(page.screen.getByText("https://api.nan.builders/v1"), "the address row stands");
+	assert.deepEqual(page.errors, []);
+});
+
+it("draws the Make form with its address field", async () => {
+	page.render(<Make />);
+	// The address field starts at the documented endpoint.
+	await waitFor(() => assert.ok(document.querySelector("[data-nan-make] input") !== null, "the address field"));
+	const input = document.querySelector<HTMLInputElement>("[data-nan-make] input");
+	assert.equal(input?.value, "https://api.nan.builders/v1");
+	assert.deepEqual(page.errors, [], "no render error");
+});

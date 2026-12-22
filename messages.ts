@@ -5,6 +5,7 @@ import { nanProviderPlugin } from "./plugin.ts";
 export const messages = nanProviderPlugin.messages({
 	en: {
 		kindTitle: "NaN model provider",
+		providerName: "NaN Builders",
 		keyPrompt: "NaN API key",
 		keyNeeded: "A NaN API key signs this provider in.",
 		notSignedIn: "Not signed in: no API key kept.",
@@ -18,8 +19,9 @@ export const messages = nanProviderPlugin.messages({
 		tickUsage: "Usage",
 		usageTitle: "Consumption",
 		usageWindow: "Window",
-		usageWindowDays: (n) => `${n} days`,
+		usageWindowDays: (n: number) => `${n} days`,
 		usageRefresh: "Refresh",
+		usageRefreshing: "Refreshing…",
 		usageNever: "Nothing read yet.",
 		usageNoKey: "Not signed in: nothing to read.",
 		usageFailed: "NaN's endpoint answered an error. Try again in a moment.",
