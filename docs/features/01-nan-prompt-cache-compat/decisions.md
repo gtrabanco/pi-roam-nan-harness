@@ -1,0 +1,15 @@
+# decisions — 01-nan-prompt-cache-compat
+
+Append-only open-questions ledger (`open-questions@1`). Format: date | question | resolution.
+
+| Date | Question | Resolution |
+|---|---|---|
+| 2026-12-22 | Should the peer/dev dependency be bumped past 1.11.0? | Owner answered in the same message: keep 1.11.0 — "don't upgrade versión because it is not published package, first published version will be 1.11.0". No bump, no changeset. |
+| 2026-12-22 | Can the issue's step-1 live probe run from this session? | No — no NaN API key is available in the session environment. Resolution: ship `scripts/probe-prompt-cache.ts` and record the probe as owed. Not an open question for the owner; a recorded degradation. |
+| 2026-12-22 | Which models get the tiers first? | Issue scopes it: "start with the Claude family only (the only one with documented evidence)". No owner input needed. |
+
+```text
+residual-promise@1
+surface | consumer | date | owner
+(none — the unit adds no surface ahead of its consumer; tiers are consumed the day they land by prompt-cache-tiers.ts)
+```
