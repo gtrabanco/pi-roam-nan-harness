@@ -229,6 +229,7 @@ yet. A folded row leaves this table and becomes a `## Log` line.
   ```
   don't upgrade versión because it is not published package, first published version will be 1.11.0
   ```
+- **D1** — 2026-12-22, owner decision (relay seam `ask`): execution runs as Relay legs. Packet checked PASS (`relay check` + `relay budget`); leg 1 dispatches phase P1.
 
 ## Next
 
