@@ -1,6 +1,6 @@
 {
 	"name": "pi-roam-nan-provider",
-	"version": "0.1.0",
+	"version": "1.11.0",
 	"type": "module",
 	"exports": {
 		"./contract": "./contract.ts"
@@ -11,7 +11,9 @@
 	"scripts": {
 		"format": "biome check --write .",
 		"check": "tsc -p . && biome check --error-on-warnings . && pi-roam plugin check .",
-		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\""
+		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\"",
+		"changeset": "bun scripts/add-changeset.ts",
+		"release": "bun scripts/release.ts"
 	},
 	"license": "MIT",
 	"devDependencies": {
