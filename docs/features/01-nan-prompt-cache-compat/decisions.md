@@ -10,6 +10,12 @@ Append-only open-questions ledger (`open-questions@1`). Format: date | question 
 | 2026-12-22 | Which models get the tiers first? | Issue scopes it: "start with the Claude family only (the only one with documented evidence)". No owner input needed. |
 
 ```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | test/sanitizer-cache.test.ts | P2 | 2026-12-22 | execute-phase | P2's own task names unit tests for cache_control/prompt_cache_retention passthrough; the case lands as a new test file (pre-freeze create)
+```
+
+```text
 residual-promise@1
 surface | consumer | date | owner
 (none — the unit adds no surface ahead of its consumer; tiers are consumed the day they land by prompt-cache-tiers.ts)

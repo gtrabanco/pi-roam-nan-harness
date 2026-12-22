@@ -69,6 +69,17 @@
  *    randomness (a counter would invalidate the prefix cache on every
  *    replay); on a transcript without a planted collision nothing is
  *    renamed, so the output is byte-identical to the pre-#89 sanitizer.
+ *  9. Prompt-cache fields (issue #1). pi-ai emits `cache_control` blocks when
+ *     the model's compat declares `cacheControlFormat: "anthropic"`, and
+ *     `prompt_cache_retention: "24h"` when the request runs at long retention
+ *     and the model declares `supportsLongCacheRetention`. NaN's published
+ *     schema never lists either, yet the catalog's Claude trio documents them
+ *     (cache_control content blocks, ttl 1h). Both survive sanitization only
+ *     for a model that declares the support: `cache_control` on a `text`
+ *     content part (and on a tool entry) is kept, and
+ *     `prompt_cache_retention` is kept under the same keyed opt-in as
+ *     `stream_options`. A model without the declaration gets the strict
+ *     payload: no `cache_control`, no `prompt_cache_retention`.
  * 8. A `/v1/responses` payload (`input` array, no `messages`) replaying
  *    `type: "reasoning"` items with `status` (issue #112): NaN emits those
  *    items with `status: "completed"` and rejects that field when the client
@@ -172,23 +183,48 @@ function mergeToolCalls(existing: unknown[], incoming: Array<Record<string, unkn
  * NaN follows the OpenAI convention: a plain string when there is only text,
  * an array of `text`/`image_url` parts when there are images, and `null` when
  * there is no content (valid on an assistant message that returns tool calls).
+ * A text part carrying `cache_control` keeps the array shape: the block is
+ * the whole point of the request, and a joined string would drop it (issue #1).
  */
 function normalizeAssistantContent(parts: Array<Record<string, unknown>>): string | Array<unknown> | null {
 	if (parts.length === 0) return null;
 	const allText = parts.every((part) => part.type === "text");
 	if (allText) {
+		if (parts.some((part) => part.cache_control !== undefined)) return parts;
 		const text = parts.map((part) => (typeof part.text === "string" ? part.text : "")).join("");
 		return text.length > 0 ? text : null;
 	}
 	return parts;
 }
 
-/** Permit only NaN's approved content-part types; fold `thinking` into text. */
-function sanitizeAssistantContentPart(part: unknown): Record<string, unknown> | undefined {
+/**
+ * The `cache_control` block a part carries, when the model declares the
+ * Anthropic cache-control format. `preserveCacheControl` is the keyed opt-in:
+ * a part of a model without the declaration loses the field.
+ */
+function cacheControlOf(part: Record<string, unknown>, preserveCacheControl: boolean): unknown {
+	if (!preserveCacheControl || !isPlainObject(part.cache_control)) return undefined;
+	return part.cache_control;
+}
+
+/**
+ * Permit only NaN's approved content-part types; fold `thinking` into text and
+ * keep `cache_control` on a text part only for a model that declares the
+ * cache-control format (issue #1).
+ */
+function sanitizeAssistantContentPart(
+	part: unknown,
+	preserveCacheControl: boolean,
+): Record<string, unknown> | undefined {
 	if (!isPlainObject(part)) return undefined;
 	const type = part.type;
 	if (type === "text") {
-		return { type: "text", text: typeof part.text === "string" ? part.text : String(part.text ?? "") };
+		const cacheControl = cacheControlOf(part, preserveCacheControl);
+		return {
+			type: "text",
+			text: typeof part.text === "string" ? part.text : String(part.text ?? ""),
+			...(cacheControl !== undefined ? { cache_control: cacheControl } : {}),
+		};
 	}
 	if (type === "image_url") {
 		return { type: "image_url", image_url: part.image_url };
@@ -202,10 +238,47 @@ function sanitizeAssistantContentPart(part: unknown): Record<string, unknown> | 
 	return undefined;
 }
 
+/**
+ * Sanitize a non-assistant message's `content` array. NaN only accepts
+ * `text`/`image_url` parts there; `cache_control` rides a `text` part only for
+ * a model that declares the cache-control format. Messages whose content is
+ * not an array (the common string form) pass through with their own fields.
+ */
+function sanitizeOtherMessage(message: Record<string, unknown>, preserveCacheControl: boolean): unknown {
+	if (!Array.isArray(message.content)) return message;
+	let sanitized: unknown[] | undefined;
+	for (let index = 0; index < message.content.length; index += 1) {
+		const part = message.content[index];
+		let next = part;
+		if (isPlainObject(part)) {
+			const cacheControl = cacheControlOf(part, preserveCacheControl);
+			if (part.type === "text") {
+				next = {
+					type: "text",
+					text: typeof part.text === "string" ? part.text : String(part.text ?? ""),
+					...(cacheControl !== undefined ? { cache_control: cacheControl } : {}),
+				};
+			} else if (cacheControl !== undefined && "cache_control" in part) {
+				// An `image_url` part never carries cache_control; other types are
+				// dropped by the caller's own check, so only text keeps the field.
+				const { cache_control: _dropped, ...rest } = part;
+				next = rest;
+			}
+		}
+		if (sanitized) sanitized.push(next);
+		else if (next !== part) {
+			sanitized = message.content.slice(0, index);
+			sanitized.push(next);
+		}
+	}
+	if (!sanitized) return message;
+	return { ...message, content: sanitized };
+}
+
 /** Sanitize a single message against NaN's strict schema. */
-function sanitizeMessage(message: unknown): unknown {
+function sanitizeMessage(message: unknown, preserveCacheControl: boolean): unknown {
 	if (!isPlainObject(message)) return message;
-	if (message.role !== "assistant") return message;
+	if (message.role !== "assistant") return sanitizeOtherMessage(message, preserveCacheControl);
 
 	const out: Record<string, unknown> = { ...message };
 	delete out.reasoning_details; // OpenAI-only; absent from NaN's Message schema.
@@ -226,7 +299,7 @@ function sanitizeMessage(message: unknown): unknown {
 			toolCallBlocks.push(part as unknown as ToolCallBlock);
 			continue;
 		}
-		const sanitized = sanitizeAssistantContentPart(part);
+		const sanitized = sanitizeAssistantContentPart(part, preserveCacheControl);
 		if (sanitized) textParts.push(sanitized);
 	}
 
@@ -468,6 +541,25 @@ export interface SanitizerOptions {
 	 */
 	dropToolsUnlessEffortNone?: boolean;
 	/**
+	 * Keep `prompt_cache_retention` in the payload. Set only when the model's
+	 * effective `compat.supportsLongCacheRetention` is true — the same keyed
+	 * opt-in `stream_options` rides (#4). pi-ai sends `prompt_cache_retention:
+	 * "24h"` when the request runs at long retention and the model declares
+	 * the 1h ttl (issue #1); NaN's schema does not document the field, so a
+	 * model without the declaration keeps the strict payload.
+	 */
+	preservePromptCacheRetention?: boolean;
+	/**
+	 * Keep `cache_control` on `text` content parts (and on a tool entry). Set
+	 * only when the model's effective `compat.cacheControlFormat` is
+	 * `"anthropic"`: pi-ai's `applyAnthropicCacheControl` writes the block on
+	 * the system prompt, the last tool and the last conversation message, and
+	 * NaN's Claude trio documents cache_control content blocks. The anthropic
+	 * assistant-path rebuild would otherwise drop the field. A model without
+	 * the declaration gets the strict payload.
+	 */
+	preserveCacheControl?: boolean;
+	/**
 	 * Dedicated-GPU payload conformance (issue #120 S10.3 follow-up). The
 	 * dedicated chat route (chat with `model: "dedicated/<uuid>"` on the usual
 	 * `/v1/chat/completions` URL, personal key; OpenAPI `DedicatedChatRequest`
@@ -586,7 +678,8 @@ export function sanitizeOpenAICompatPayload(payload: unknown, options: Sanitizer
 	if (!isPlainObject(payload)) return payload;
 	if (!Array.isArray(payload.messages)) return sanitizeResponsesPayload(payload);
 
-	const messages = payload.messages.map(sanitizeMessage);
+	const preserveCacheControl = options.preserveCacheControl === true;
+	const messages = payload.messages.map((message) => sanitizeMessage(message, preserveCacheControl));
 	const out: Record<string, unknown> = { ...payload, messages };
 
 	// Patch function-tools call arguments: NaN wants function-call arguments
@@ -605,6 +698,16 @@ export function sanitizeOpenAICompatPayload(payload: unknown, options: Sanitizer
 	// pi-ai would not send it for such a model anyway, and a hand-built payload
 	// must stay schema-strict.
 	if (options.preserveStreamOptions !== true) delete out.stream_options;
+	// `prompt_cache_retention` rides the same keyed opt-in (#1): kept only for a
+	// model whose compat declares the long-cache support.
+	if (options.preservePromptCacheRetention !== true) delete out.prompt_cache_retention;
+	// `cache_control` on a tool entry survives only under the declared format;
+	// a tool list from a model without the declaration stays strict.
+	if (Array.isArray(out.tools) && !preserveCacheControl) {
+		for (const tool of out.tools) {
+			if (isPlainObject(tool) && "cache_control" in tool) delete tool.cache_control;
+		}
+	}
 	// NaN documents `max_tokens`, not `max_completion_tokens` — unless the
 	// model's compat declares `max_completion_tokens` (the #34 mechanism,
 	// still used by `qwen3.8-max`): the gateway honors it there to bound the

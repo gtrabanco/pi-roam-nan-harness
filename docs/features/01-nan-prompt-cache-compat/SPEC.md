@@ -185,7 +185,7 @@ Embedded (standard tier). One row per Engineering claim:
 |---|---|---|---|---|---|---|---|---|
 | O1 | S3 (generator rule: nothing invented) | every declared tier cites documented evidence in the entry's note | P1 | P1 | catalog | `npm run check` exits 0 | check run | planned |
 | O2 | S4 (Claude family only) | no non-Claude entry carries the new compat keys | P1 | P1, P3 | catalog + tests | `npm test` exits 0 (catalog-shape case) | test run | planned |
-| O3 | S1/S2 request path | `cache_control` survives sanitization; `prompt_cache_retention` kept only under the model's declared support | P2 | P2 | sanitizer | `npm test` exits 0 (sanitizer cases) | test run | planned |
+| O3 | S1/S2 request path | `cache_control` survives sanitization; `prompt_cache_retention` kept only under the model's declared support | P2 | P2 | sanitizer | `npm test` exits 0 (sanitizer cases) | test run | verified |
 | O4 | S6 (version pin) | `package.json` and `plugin.json` stay `1.11.0`; no changeset added | P1–P5 | P4 | lane | `rg '"version"' package.json plugin.json` shows 1.11.0 | grep output | planned |
 | O5 | S5 (tier sync) | `MANUAL_OVERRIDES` declarations and generated entries agree per model id | P3 | P3 | tests | `npm test` exits 0 | test run | planned |
 | O6 | S7 (probes not landed) | no secondary lever enters the shipped catalog; probe ships script-only | P4 | P4 | lane | `rg -n "sessionAffinity\|promptCacheKeyMode\|MidConvoToolAdditions\|samplingParamsByThinkingLevel" src/` finds no compat adoption | grep output | planned |
@@ -235,10 +235,15 @@ yet. A folded row leaves this table and becomes a `## Log` line.
 - **E3** — 2026-12-22 17:11, `rg -n '"version"' package.json plugin.json` · exit 0 · package.json:3 and plugin.json:4 both 1.11.0; no changeset fragment added (O4)
 - **E4** — 2026-12-22 17:11, `rg -n 'sessionAffinity|promptCacheKeyMode|MidConvoToolAdditions|samplingParamsByThinkingLevel' src/` · exit 1 · no matches — no secondary lever adopted (O6)
 - **E5** — 2026-12-22 17:11, `bun -e 'NAN_MODELS filter claude-'` · exit 0 · claude-haiku-5-5/claude-opus-5-5/claude-sonnet-5-5 each carry promptCache {short:300,long:3600}, compat.cacheControlFormat anthropic, supportsLongCacheRetention true; no non-claude model carries any o
+- **E6** — 2026-12-23, `node --test test/sanitizer-cache.test.ts` · exit 0 · 4 pass / 0 fail — `cache_control` survives on text parts (system/user/assistant) and on the tool entry under `preserveCacheControl`; `prompt_cache_retention` kept only under `preservePromptCacheRetention`; a model without the declaration loses both; unknown part types and non-object `cache_control` values are ignored (O3)
+- **E7** — 2026-12-23, `npm test` · exit 0 · 20 pass / 0 fail / 1 skipped (P2 cases included)
+- **E8** — 2026-12-23, `./node_modules/.bin/tsc -p .` · exit 0 · no type errors after the sanitizer signature/option change
+- **E9** — 2026-12-23, `./node_modules/.bin/biome check --error-on-warnings .` · exit 0 · 38 files clean
+- **E10** — 2026-12-23, `bun` wiring probe (`wrapApiForStrictSanitization` on `NAN_MODELS`) · exit 0 · claude-sonnet-5-5 request keeps `cache_control` on the system text part and `prompt_cache_retention: "24h"`; deepseek-v4-flash loses both (keyed opt-in, never global)
 
 ## Next
 
-Run triage, then execute P1.
+P3 — catalog-shape test (tier sync + non-scoped absence).
 
 ## References
 

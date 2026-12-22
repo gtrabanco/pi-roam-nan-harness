@@ -33,6 +33,20 @@ function modelSendsMaxCompletionTokens(model: unknown): boolean {
 	return isObject(compat) && compat.maxTokensField === "max_completion_tokens";
 }
 
+/** Whether the model's effective compat declares the Anthropic cache-control format (#1). */
+function modelDeclaresCacheControlFormat(model: unknown): boolean {
+	if (!isObject(model)) return false;
+	const compat = model.compat;
+	return isObject(compat) && compat.cacheControlFormat === "anthropic";
+}
+
+/** Whether the model's effective compat honors the 1h cache ttl (#1). */
+function modelSupportsLongCacheRetention(model: unknown): boolean {
+	if (!isObject(model)) return false;
+	const compat = model.compat;
+	return isObject(compat) && compat.supportsLongCacheRetention === true;
+}
+
 /**
  * The chat tool policy the model's live row and catalog pin ask for (#101
  * addendum, #110, #114): pi-ai's `openai-completions` speaks
@@ -70,6 +84,8 @@ export function wrapApiForStrictSanitization(api: ProviderStreams): ProviderStre
 				let sanitized = sanitizeOpenAICompatPayload(payload, {
 					preserveStreamOptions: modelSupportsUsageInStreaming(model),
 					preserveMaxCompletionTokens: modelSendsMaxCompletionTokens(model),
+					preserveCacheControl: modelDeclaresCacheControlFormat(model),
+					preservePromptCacheRetention: modelSupportsLongCacheRetention(model),
 					...modelToolDropOptions(model),
 					...(dedicated ? { dedicated: true } : {}),
 				});
