@@ -7,7 +7,8 @@
 import { Stack } from "@earendil-works/elanor-react";
 import type { InputOf } from "@earendil-works/pi-roam/v1";
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
-import type { AttemptId, FlowName } from "@earendil-works/pi-roam/v1/auth";
+import type { AttemptId } from "@earendil-works/pi-roam/v1/auth";
+import { flowOf } from "@earendil-works/pi-roam/v1/auth";
 import { ModelProvider } from "@earendil-works/pi-roam/v1/providers";
 import {
 	ErrorLine,
@@ -28,7 +29,6 @@ import {
 import { SignInForm } from "@earendil-works/pi-roam/v1/web/auth";
 import { NanModels, type UsageSnapshot } from "./contract.ts";
 import { messages } from "./messages.ts";
-import { nanFlow } from "./src/server/sign-in.ts";
 
 export default defineFacet((_host, self) => {
 	// A model provider is configuration (the providers plugin's own heading): no Share face, no invite.
@@ -68,7 +68,9 @@ function NanMake(props: MakeProps<InputOf<typeof NanModels>>) {
 			</RowList>
 			<RowNote>{t("keyNeeded")}</RowNote>
 			<SignInForm
-				flow={nanFlow() as FlowName}
+				// The web facet names the flow (the kind's own, made by the kind's name);
+				// the server half runs it, so no server module may enter this bundle.
+				flow={flowOf(NanModels)}
 				name={t("kindTitle")}
 				onDone={setDone}
 				onUndone={() => setDone(undefined)}
