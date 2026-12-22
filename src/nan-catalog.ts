@@ -49,6 +49,7 @@ export function toModel(entry: (typeof NAN_GENERATED_MODELS)[number]): Model<"op
 		contextWindow: entry.contextWindow,
 		maxTokens: entry.maxTokens,
 		...(entry.compat ? { compat: { ...entry.compat } } : {}),
+		...(entry.promptCache ? { promptCache: { ...entry.promptCache } } : {}),
 		...(entry.thinkingLevelMap ? { thinkingLevelMap: { ...entry.thinkingLevelMap } } : {}),
 	} as Model<"openai-completions">;
 	return withProviderAttribution(model);

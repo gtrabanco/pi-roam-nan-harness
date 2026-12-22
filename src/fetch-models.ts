@@ -31,7 +31,13 @@
  * it that rebuild would undo the endpoint's numbers on the next read.
  */
 
-import type { ImageModel, Model, OpenAICompletionsCompat, ThinkingLevelMap } from "@earendil-works/pi-roam/v1/worker";
+import type {
+	ImageModel,
+	Model,
+	ModelPromptCache,
+	OpenAICompletionsCompat,
+	ThinkingLevelMap,
+} from "@earendil-works/pi-roam/v1/worker";
 import { withProviderAttribution } from "./attribution.ts";
 import { GENERATED_CATALOG_META, NAN_GENERATED_MODELS } from "./nan-catalog.generated.ts";
 import { DEDICATED_MODELS_TIMEOUT_MS, fetchDedicatedEndpoints } from "./nan-dedicated/endpoints.ts";
@@ -76,6 +82,8 @@ export interface GeneratedModelEntry {
 	thinkingLevelMap?: ThinkingLevelMap;
 	/** Compat applied to every NaN-compatible model (LiteLLM-confirmed, see scripts/generate-models.ts). */
 	compat?: OpenAICompletionsCompat;
+	/** Prompt cache lifetimes per retention tier (seconds); see nan-catalog-types.ts. */
+	promptCache?: ModelPromptCache;
 	/**
 	 * pi-ai streaming API this model's requests ride. Default (undefined) is
 	 * the classic `openai-completions` route; `"openai-responses"` (issue #110)
@@ -235,6 +243,7 @@ export function toModel(entry: GeneratedModelEntry, source: CatalogSource): Mode
 		contextWindow: entry.contextWindow,
 		maxTokens: entry.maxTokens,
 		...(entry.compat ? { compat: { ...entry.compat } } : {}),
+		...(entry.promptCache ? { promptCache: { ...entry.promptCache } } : {}),
 		...(entry.thinkingLevelMap ? { thinkingLevelMap: { ...entry.thinkingLevelMap } } : {}),
 	} as Model<"openai-completions">;
 	return markCatalogBuilt(withProviderAttribution(model));
@@ -571,6 +580,8 @@ interface WireCapableModel {
 	input?: readonly ("text" | "image")[];
 	thinkingLevelMap?: ThinkingLevelMap;
 	compat?: Record<string, unknown>;
+	/** Declared cache tiers: the live row never measures them, so the overlay must carry them through untouched. */
+	promptCache?: ModelPromptCache;
 }
 
 function sameInput(current: readonly string[] | undefined, wanted: readonly string[]): boolean {
