@@ -8,7 +8,7 @@
 ## 🚀 Quick Start
 
 ### 1. Install
-From git (any machine with Pi Roam ≥ 1.11.0):
+From git (any machine with Pi Roam ≥ 1.10.0):
 
 ```bash
 pi-roam plugin install git:github.com/gtrabanco/pi-roam-nan-harness
