@@ -1,22 +1,93 @@
-# NaN provider
+# pi-roam-nan-harness
 
-NaN Builders (api.nan.builders) as a Pi Roam model provider thing. One kind,
-`gtrabanco.nan-provider.nan`: its models are the shipped catalog cut from the
-pi-nan-provider snapshot (one entry per documented model, with measured
-limits, thinking-level maps and per-route tool pins), and its two image
-models (`flux-2-klein`, `qwen-image-2.1`) ride the same provider.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Built with NaN](https://nan.builders/badge/built-with-nan-compact.svg)](https://cloud.nan.builders/r/7GK06FX8)
 
-Every request goes through the defensive chain recycled from
-`pi-nan-provider`: the strict OpenAI-compatible payload sanitizer, the
-reasoning-only stream guard with its circuit breaker, and the context-overflow
-classifier. Requests stream from the session's worker; the key never leaves
-the server — `authorize` answers one request's auth in memory, for the request
-that asked.
+[NaN Builders](https://cloud.nan.builders/r/7GK06FX8) (api.nan.builders) as a [Pi Roam](https://github.com/earendil-works/pi-roam) model provider plugin: `gtrabanco.nan` (title "NaN provider").
 
-## Live prompt-cache probe
+## 🚀 Quick Start
 
-`bun --run probe-prompt-cache --help` prints its usage without a key. With
-`NAN_API_KEY` set (and optionally `NAN_BASE_URL`), it probes the gateway for
-`cache_control` / `ttl: "1h"` honouring on the Claude trio and writes a
-note-ready JSON record; a tier widens in the catalog only after a run says the
-route honours it.
+### 1. Install
+From git (any machine with Pi Roam ≥ 1.11.0):
+
+```bash
+pi-roam plugin install git:github.com/gtrabanco/pi-roam-nan-harness
+```
+
+*Pin a tag to control updates: `git:github.com/gtrabanco/pi-roam-nan-harness@v1.11.0`.*
+
+> [!IMPORTANT]
+> **npm sources are not an option yet.** On most Pi Roam installations (command-line installs via `curl | sh`), the Node runtime does not ship `npm`, so `npm:pi-roam-nan-harness` will be refused with "npm isn't available to this Pi" ([ERNDL-1375](https://linear.app/earendil/issue/ERNDL-1375)). Use the **git source** above.
+
+### 2. Setup
+1. **Get a key** from the [NaN platform](https://cloud.nan.builders/r/7GK06FX8) (user settings → API Keys).
+2. **Add the provider** in Pi Roam — the make form takes the address, then the key through the kind's own sign-in flow (`api_key`).
+3. **Authorize roles**: `use` (chat/models), `audio` (transcribe/speak), and `refresh` (Usage widget).
+
+---
+
+## ✨ What it provides
+
+- **Chat models** — A full catalog of NaN models with measured limits, compat flags, thinking-level maps, and per-route tool pins.
+- **Image models** — `flux-2-klein` and `qwen-image-2.1` via a custom `nan-images` API.
+- **Dedicated GPU endpoints** — Model IDs prefixed `dedicated/<endpoint_uuid>`, billed to your GPU balance.
+- **Audio tools** — `transcribe` (Whisper) and `speak` (Kokoro) as worker-side tools.
+- **Usage widget** — A web facet for monitoring credits, tokens, and usage stats.
+- **Defensive request chain** — Includes OpenAI-compatible payload sanitization, reasoning-only stream guards, and context-overflow classification.
+- **Prompt cache** — `cache_control` / `prompt_cache_retention` passthrough (e.g., for Claude models).
+- **Provider attribution** — Adds an `X-Pi-Provider` identity header to outgoing requests.
+
+## ⚙️ Configuration
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `NAN_API_KEY` | — | The NaN `sk-` key for tests and scripts. |
+| `NAN_BASE_URL` | `https://api.nan.builders/v1` | Inference base for **every NaN surface**. |
+| `NAN_REASONING_BREAKER_THRESHOLD` | `2` | Consecutive reasoning-only cuts before the circuit breaker triggers. |
+| `NAN_MIDCONVO_SYSTEM` | catalog value | `0` turns off mid-conversation system-messages compatibility. |
+| `NAN_NO_ATTRIBUTION` | — | Set (truthy) to drop the `X-Pi-Provider` attribution header. |
+
+*Note: Compat escape hatches (e.g. `promptCacheKeyMode`) are applied per-model through the catalog or a `models.json` override.*
+
+## 🛡️ Security
+
+Requests stream from the session's worker, but **the key never leaves the server**. The `authorize` step answers authentication in memory for the specific request. Values carry no secret; `withSecret` zeroes the bytes it hands out; the key never reaches an error, a log, or the worker.
+
+The base URL is validated via `src/base-url.ts`: `https://` only (`http://` is accepted solely for loopback).
+
+## 🛠️ Development
+
+**Requirements:** Node ≥ 26.15.1, Bun, Biome.
+
+```bash
+bun install
+bun run check    # tsc + biome + pi-roam plugin check
+bun test         # node:test over test/*.test.ts
+bun run format   # biome check --write .
+```
+
+### Live prompt-cache probe
+```bash
+bun run probe-prompt-cache --help
+```
+With `NAN_API_KEY` set, this probes the gateway for `cache_control` / `ttl: "1h"` support on the Claude trio and writes a note-ready JSON record.
+
+### Changesets and release
+```bash
+bun run changeset   # add a changeset fragment
+bun run release     # cut the release from merged fragments
+```
+
+## 📂 Layout
+
+- `contract.ts`: The kind definition (object, connection, usage).
+- `plugin.ts`: The plugin names (`gtrabanco.nan.<name>`).
+- `nan-code.ts`: Guarded request implementation.
+- `server.ts`: The server facet (sign-in, model definitions).
+- `worker.ts`: The worker facet (thingHarness + audio tools).
+- `web.tsx`: The web facet (make form, Settings, usage widget).
+- `src/`: Catalog, sanitizer, stream guard, images, audio, credentials, etc.
+
+## 📜 License
+
+MIT (declared in `package.json`).
