@@ -12,3 +12,11 @@ reasoning-only stream guard with its circuit breaker, and the context-overflow
 classifier. Requests stream from the session's worker; the key never leaves
 the server — `authorize` answers one request's auth in memory, for the request
 that asked.
+
+## Live prompt-cache probe
+
+`bun --run probe-prompt-cache --help` prints its usage without a key. With
+`NAN_API_KEY` set (and optionally `NAN_BASE_URL`), it probes the gateway for
+`cache_control` / `ttl: "1h"` honouring on the Claude trio and writes a
+note-ready JSON record; a tier widens in the catalog only after a run says the
+route honours it.
