@@ -16,7 +16,7 @@ import type { TextItem, ToolCall } from "@earendil-works/pi-roam/v1/web/transcri
 import { waitFor } from "@testing-library/dom";
 import { NanModels, type UsageSnapshot } from "../contract.ts";
 import { messages } from "../messages.ts";
-import { NanUsageSection, UsageCommandSource, UsageToolResult, WidgetShown } from "../src/web/usage.tsx";
+import { NanUsageSection, UsageChip, UsageCommandSource, UsageToolResult, WidgetShown } from "../src/web/usage.tsx";
 import nanWeb, { NanMake, NanSettings } from "../web.tsx";
 
 const pi = ids.workspace("pi");
@@ -232,5 +232,20 @@ it("draws the coding rail's usage card once the widget is pinned, and hides it u
 	page.render(<NanUsageSection model={undefined as never} root={pi} />);
 	await waitFor(() => assert.ok(document.querySelector("[data-nan-usage-widget]"), "the rail's widget once pinned"));
 	assert.ok(document.querySelector("[data-nan-usage]"), "the styled card in the rail");
+	assert.deepEqual(page.errors, []);
+});
+
+it("draws the composer chip and its picker; Refresh runs the write through the page", async () => {
+	page.render(null);
+	page.render(<UsageChip focus={() => {}} insert={() => {}} where={{ workspace: pi }} />);
+	await waitFor(() => assert.ok(document.querySelector("[data-nan-usage-chip]"), "the chip"));
+	await page.user.click(page.screen.getByText(t("usageChip")));
+	await waitFor(() =>
+		assert.ok(document.querySelector("[data-nan-usage-chiprow]"), "the provider's row in the picker"),
+	);
+	// Refresh inside the picker: the read refuses today, so the line lands under the row.
+	refusing = true;
+	await page.user.click(await page.screen.findByRole("button", { name: t("usageRefresh") }));
+	await waitFor(() => assert.ok(document.querySelector("[data-error-line]"), "the refusal's line"));
 	assert.deepEqual(page.errors, []);
 });

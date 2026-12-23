@@ -1,17 +1,21 @@
 // The NaN usage on the page: the styled card — credits with a meter, tokens by
 // kind, the cache hit rate, the window's spend bar and the credits-per-model
-// donut — in the coding rail's own section and in the transcript, as the
-// `usage` tool's card. `/nan-usage` in the composer is the command that asks
-// the agent for it; `/nan-usage widget` asks for the card with its pin, and
-// the pin lives on the card's switch: toggling it writes this page's own slot
-// (`WidgetShown`), which the rail section reads — pinned widgets stay in the
-// rail on every page of this device until the person unpins them.
+// donut — in the coding rail's own section, in the transcript as the `usage`
+// tool's card, and on the composer's chip row: **NaN usage** opens the picker
+// over the providers' holds, whose Refresh and pin run through the page's own
+// holds — no agent round, no tokens. `/nan-usage` in the composer stays the
+// agent's way in, when the person wants the figures read and commented; the
+// pin lives on the card's switch (and the picker's): toggling it writes this
+// page's own slot (`WidgetShown`), which the rail section reads — pinned
+// widgets stay in the rail on every page of this device until unpinning.
 
 import { Meter } from "@earendil-works/elanor-react";
 import type { IdOf, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { rankLabel } from "@earendil-works/pi-roam/v1/mentions";
 import {
 	ErrorLine,
+	PickerShell,
+	RowHeading,
 	RowList,
 	RowNote,
 	SwitchRow,
@@ -23,7 +27,12 @@ import {
 	ValueRow,
 } from "@earendil-works/pi-roam/v1/web";
 import type { RailModel } from "@earendil-works/pi-roam/v1/web/coding";
-import type { TextItem, TextSourceProps, ToolCall } from "@earendil-works/pi-roam/v1/web/transcript";
+import type {
+	ComposerButtonProps,
+	TextItem,
+	TextSourceProps,
+	ToolCall,
+} from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect, useMemo } from "react";
 import { NanModels, type UsageSnapshot, type UsageSnapshotModel } from "../../contract.ts";
 import { messages } from "../../messages.ts";
@@ -344,6 +353,74 @@ export function UsageActions({
 			</button>
 			<ErrorLine text={error} />
 		</div>
+	);
+}
+
+/** The composer row's chip: opens the usage picker (the providers' snapshots, Refresh and the railpin).
+ *
+ * It is page code over the holds alone: Refresh calls the thing's `refreshUsage` and the pin writes this
+ * page's own slot — no agent, no tool call, no tokens. Where the reader holds none of the providers, nothing.
+ */
+export function UsageChip({ where }: ComposerButtonProps) {
+	const { t } = useMessages(messages);
+	const listed = useThings(where.workspace, { kind: NanModels });
+	const rows = listed.kind === "ready" ? listed.rows : [];
+	if (rows.length === 0) return null;
+	return (
+		<PickerShell
+			align="end"
+			title={t("usageChip")}
+			trigger={
+				<button data-nan-usage-chip="" type="button">
+					{t("usageChip")}
+				</button>
+			}
+		>
+			{() => (
+				<RowList>
+					{rows.map((row) => (
+						<ChipRow
+							key={row.thing}
+							name={row.name}
+							root={where.workspace}
+							thing={row.thing as IdOf<typeof NanModels>}
+						/>
+					))}
+				</RowList>
+			)}
+		</PickerShell>
+	);
+}
+
+/** One provider's row of the picker: its widget (the pin's switch there) and Refresh calling the thing's method. */
+function ChipRow({
+	name,
+	root,
+	thing,
+}: {
+	readonly name: string;
+	readonly root: WorkspaceId;
+	readonly thing: IdOf<typeof NanModels>;
+}) {
+	const hold = useThing(NanModels, root, thing, ["usage"] as const);
+	// Hooks before any return: the hold's states draw nothing (the picker rows do not placeholder).
+	const action = useAction(hold.kind === "ready" ? hold.held : undefined);
+	const held = hold.kind === "ready" ? hold.held : undefined;
+	if (held === undefined) return null;
+	const refresh = held.can.refresh?.refreshUsage;
+	const pin = held.can.widget !== undefined;
+	return (
+		<RowList data={{ "data-nan-usage-chiprow": "" }}>
+			<RowHeading>{name}</RowHeading>
+			<UsageWidget pin={pin} raw={held.data.usage} />
+			{refresh === undefined ? null : (
+				<UsageActions
+					onRefresh={(days) => action.run((ctx) => refresh({ days }, ctx))}
+					pending={action.pending}
+					error={action.error}
+				/>
+			)}
+		</RowList>
 	);
 }
 

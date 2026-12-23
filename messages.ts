@@ -29,6 +29,7 @@ export const messages = nanProviderPlugin.messages({
 		usageRequests: "Requests",
 		usageCredits: "Credits",
 		usagePack: "Pack credits",
+		usageChip: "NaN usage",
 		usageFrozen: "The subscription is inactive.",
 		usageCommandHint: "Show the NaN usage",
 		usageCommandTitle: "Commands",

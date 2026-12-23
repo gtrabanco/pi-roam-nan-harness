@@ -49,6 +49,12 @@ format: unit-doc@2
   `/nan-usage` (no args) draws the card; `/nan-usage widget` teaches the agent, through the kind's prompt section,
   to point at the card's switch (an agent cannot write a person's page slot — the page owns that write); `show`/
   `hide` and `--days=N` in the typed text ride along as the person's wording.
+- Programmatic and token-free: the composer's `below` row gains a **NaN usage** chip (`UsageChip`), opening a
+  `PickerShell` over the NaN providers held at the composer's workspace. Each row draws the provider's card from
+  its live `usage` member, and carries the same Refresh (`refreshUsage` through `useAction`, the `refresh` tick)
+  and pin switch (`widget` tick) — everything the page can do alone. No agent round participates, so reading,
+  refreshing and pinning cost **zero tokens**; `/nan-usage` stays the agent's way in when the person wants the
+  usage read and commented.
 - The agent-facing text of `/nan-usage` keeps its meaning: call `usage`, one outstanding line.
 
 ## Non-goals
@@ -94,7 +100,7 @@ format: unit-doc@2
   the pin switch hides without the `widget` tick and returns with it, the tool card draws pinless, `/nan-usage`
   still inserts from the composer, and the rail draws the widget when pinned and nothing when not.
 - **E5** — 2026-12-23, `pi-roam plugin check .` · exit 0 · the pre-existing README-heading warning only.
-- **E6** — 2026-12-23, a throwaway render probe (test/zz-probe*, deleted) drew the card on page stand-ins with 0
-  page errors before the tests were finalized; diagnosis of a test-ordering interaction (the pin case followed by
-  the tick-toggle case) is in E4's final order: the toggle case now clears the page (`render(null)`) before
-  turning the grant.
+- **E7** — 2026-12-23, `npm run test:page` (chip case added) · exit 0 · 9 pass / 0 fail: the composer chip draws,
+  its `PickerShell` opens over the provider rows, and the picker's Refresh (a refused read) lands its error line —
+  page-driven, no tool call.
+- **E8** — 2026-12-23, `tsc -p .` + `biome check --error-on-warnings .` · exit 0 · clean after the chip landed.

@@ -38,7 +38,7 @@ import { messages } from "./messages.ts";
 import { nanProviderPlugin } from "./plugin.ts";
 import { NanAnswerFoot } from "./src/web/answer-foot.tsx";
 import { NAN_TOOL_CARDS } from "./src/web/tool-cards.tsx";
-import { NanUsageSection, UsageActions, UsageCommandSource, UsageWidget } from "./src/web/usage.tsx";
+import { NanUsageSection, UsageActions, UsageChip, UsageCommandSource, UsageWidget } from "./src/web/usage.tsx";
 
 export default defineFacet((_host, self) => {
 	// A model provider is configuration (the providers plugin's own heading): no Share face, no invite.
@@ -82,6 +82,9 @@ export default defineFacet((_host, self) => {
 			source: UsageCommandSource,
 		},
 	});
+	// The composer row's NaN usage chip: the picker over the providers' snapshots — its Refresh and its pin run
+	// through the page's own holds, so the figures never cost a token (the agent only reads them when asked).
+	composerPart(self, { slot: "below", part: nanProviderPlugin.id("usage-chip"), component: UsageChip });
 	self.contribute(Translations, messages.translations);
 });
 

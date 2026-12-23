@@ -25,14 +25,15 @@ import { usageTool } from "./src/worker/usage-tool.ts";
 const USAGE_PROMPT: PromptSection = {
 	key: "nan_usage",
 	render: () =>
-		"A person sees the NaN Builders usage by sending `/nan-usage`: the composer inserts that text at the start " +
-		"of a message. When a message is `/nan-usage`, or the person asks for their NaN usage, credits or account, " +
+		"A person usually reads the NaN Builders usage themselves: the card's **NaN usage** chip under the composer and " +
+		"the provider's Settings face draw the figures, with Refresh and the sidebar pin — those cost nothing. They send " +
+		"`/nan-usage` (or ask in words) when they want the agent to read the snapshot and comment. On such a message, " +
 		"call the NaN provider's `usage` tool with the provider thing's id and let the card under the call show the " +
-		"figures. Say in one line what stands out (credits remaining, cache hit rate, requests) and that the figures " +
-		"are the last snapshot read. `/nan-usage widget` asks for the card with its pin: call `usage` the same way and " +
-		"add one line telling the person the Show-in-the-sidebar switch sits on the card itself — they toggle it there " +
-		"(an agent cannot pin a page widget). A typed `--days=N` or a named window is only wording: the tool reads the " +
-		"stored snapshot; refreshing it is the person's Refresh.",
+		"figures; say in one line what stands out (credits remaining, cache hit rate, requests) and that the figures are " +
+		"the last snapshot read. If the person also asks to keep the widget in view (\"pin it\", `/nan-usage widget`), " +
+		"point at the Show-in-the-sidebar switch on the card or chip — a person's page control, so their toggle keeps it " +
+		"pinned. A typed `--days=N` or a named window is only wording: the tool reads the stored snapshot; refreshing it " +
+		"is the person's Refresh.",
 };
 
 export default defineFacet((host, self) => {
