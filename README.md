@@ -31,8 +31,9 @@ pi-roam plugin install git:github.com/gtrabanco/pi-roam-nan-harness
 - **Chat models** — A full catalog of NaN models with measured limits, compat flags, thinking-level maps, and per-route tool pins.
 - **Image models** — `flux-2-klein` and `qwen-image-2.1` via a custom `nan-images` API.
 - **Dedicated GPU endpoints** — Model IDs prefixed `dedicated/<endpoint_uuid>`, billed to your GPU balance.
-- **Audio tools** — `transcribe` (Whisper) and `speak` (Kokoro) as worker-side tools.
-- **Usage widget** — A web facet for monitoring credits, tokens, and usage stats.
+- **Audio tools** — `transcribe` (Whisper) and `speak` (Kokoro) as worker-side tools, and `usage` (the provider's stored usage snapshot).
+- **Inline media** — pictures and sounds a reply names (a generated image, a spoken audio file) show inline under the answer: a thumbnail grid that opens a full-screen viewer, or a player.
+- **Usage widget** — the connection's Settings face and the coding rail's own section: credits, tokens by kind, requests and the window, with Refresh. `/nan-usage` in the composer shows the same rows inline as the `usage` tool's card.
 - **Defensive request chain** — Includes OpenAI-compatible payload sanitization, reasoning-only stream guards, and context-overflow classification.
 - **Prompt cache** — `cache_control` / `prompt_cache_retention` passthrough (e.g., for Claude models).
 - **Provider attribution** — Adds an `X-Pi-Provider` identity header to outgoing requests.

@@ -12,9 +12,11 @@ import { BACKGROUND_CONTEXT as context, invalid } from "@earendil-works/pi-roam/
 import { ids } from "@earendil-works/pi-roam/v1/testing";
 import { type PageStandIns, pageStandIns, standIn, standInValue } from "@earendil-works/pi-roam/v1/testing/page";
 import { useThing } from "@earendil-works/pi-roam/v1/web";
+import type { TextItem, ToolCall } from "@earendil-works/pi-roam/v1/web/transcript";
 import { waitFor } from "@testing-library/dom";
 import { NanModels, type UsageSnapshot } from "../contract.ts";
 import { messages } from "../messages.ts";
+import { NanUsageSection, UsageCommandSource, UsageToolResult } from "../src/web/usage.tsx";
 import nanWeb, { NanMake, NanSettings } from "../web.tsx";
 
 const pi = ids.workspace("pi");
@@ -93,7 +95,7 @@ before(async () => {
 			// The things plugin's real page facet: the row tokens (`ValueRow`,
 			// `RowList`, …) are its component registrations; without it the face
 			// renders its stack with nothing inside it.
-			builtIns: ["things"],
+			builtIns: ["things", "preferences", "transcript", "coding"],
 			facets: [{ name: "gtrabanco.nan", facet: nanWeb }],
 		},
 		context,
@@ -153,4 +155,58 @@ it("draws the Make form with its address field", async () => {
 	const input = document.querySelector<HTMLInputElement>("[data-nan-make] input");
 	assert.equal(input?.value, "https://api.nan.builders/v1");
 	assert.deepEqual(page.errors, [], "no render error");
+});
+
+/** A `ToolCall` as the transcript's card sees one: the usage tool's, with its subject. */
+function usageCall(usage: UsageSnapshot): ToolCall {
+	return {
+		name: "gtrabanco__nan__nan__usage",
+		args: { kind: "object", value: {} },
+		status: "done",
+		session: "s1",
+		toolCall: "c1",
+		output: "",
+		images: [],
+		diagnostics: [],
+		subject: { usage },
+	} as unknown as ToolCall;
+}
+
+it("draws the coding rail's usage section from the provider's stored snapshot", async () => {
+	page.render(<NanUsageSection model={undefined as never} root={pi} />);
+	await waitFor(() => assert.ok(page.screen.getByText("93 / 100"), "the credits row in the rail"));
+	assert.ok(page.screen.getByText("1,200 (cached 17%)"), "the input row in the rail");
+	assert.deepEqual(page.errors, []);
+});
+
+it("draws the usage tool's card from the snapshot its call kept", async () => {
+	page.render(<UsageToolResult call={usageCall(SNAPSHOT)} />);
+	await waitFor(() => assert.ok(page.screen.getByText("93 / 100"), "the credits row in the card"));
+	assert.ok(page.screen.getByText(t("usageWindowDays", 30)), "the window row in the card");
+	assert.deepEqual(page.errors, []);
+});
+
+it("offers `/nan-usage` in the composer's `/` list, inserting the command", async () => {
+	let items: readonly TextItem[] = [];
+	function Source({ query }: { readonly query: string }) {
+		return (
+			<UsageCommandSource
+				query={query}
+				where={{ workspace: pi }}
+				scope={{ workspace: pi }}
+				report={(found) => {
+					items = found.items;
+				}}
+			/>
+		);
+	}
+	page.render(<Source query="nan" />);
+	await waitFor(() => assert.equal(items.length, 1, "one command for a matching query"));
+	assert.deepEqual(
+		items.map((item) => ({ key: item.key, label: item.label, insert: item.insert })),
+		[{ key: "nan-usage", label: "nan-usage", insert: "/nan-usage " }],
+	);
+	page.render(<Source query="zzz" />);
+	await waitFor(() => assert.equal(items.length, 0, "none for a query that names nothing"));
+	assert.deepEqual(page.errors, []);
 });

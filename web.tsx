@@ -1,8 +1,10 @@
 // The plugin's web facet: the NaN provider's look, its make form (the
-// address, then the key through the kind's own flow), and its Settings part —
-// the connection's rows and the usage widget (the totals of the window read
-// and the credits, with the Manage Refresh). One kind, configuration: shared
-// through its place, never on its own.
+// address, then the key through the kind's own flow), its Settings part — the
+// connection's rows and the usage widget (the totals of the window read and
+// the credits, with the Manage Refresh) — the answer's inline media, the
+// NaN tools' cards, the coding rail's usage section, and the composer's
+// `/nan-usage` command. One kind, configuration: shared through its place,
+// never on its own.
 
 import { Stack } from "@earendil-works/elanor-react";
 import type { InputOf } from "@earendil-works/pi-roam/v1";
@@ -11,7 +13,8 @@ import type { AttemptId } from "@earendil-works/pi-roam/v1/auth";
 import { flowOf } from "@earendil-works/pi-roam/v1/auth";
 import { ModelProvider } from "@earendil-works/pi-roam/v1/providers";
 import {
-	ErrorLine,
+	Components,
+	componentOf,
 	InputRow,
 	interfaceHeading,
 	type MakeProps,
@@ -27,9 +30,15 @@ import {
 	ValueRow,
 } from "@earendil-works/pi-roam/v1/web";
 import { SignInForm } from "@earendil-works/pi-roam/v1/web/auth";
+import { CodingRailSections } from "@earendil-works/pi-roam/v1/web/coding";
+import { AnswerFoot, composerPart, toolCard } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useState } from "react";
-import { NanModels, type UsageSnapshot } from "./contract.ts";
+import { NanModels } from "./contract.ts";
 import { messages } from "./messages.ts";
+import { nanProviderPlugin } from "./plugin.ts";
+import { NanAnswerFoot } from "./src/web/answer-foot.tsx";
+import { NAN_TOOL_CARDS } from "./src/web/tool-cards.tsx";
+import { NanUsageSection, UsageActions, UsageCommandSource, UsageWidget } from "./src/web/usage.tsx";
 
 export default defineFacet((_host, self) => {
 	// A model provider is configuration (the providers plugin's own heading): no Share face, no invite.
@@ -45,6 +54,33 @@ export default defineFacet((_host, self) => {
 		configuration: true,
 		make: { component: NanMake },
 		settings: { component: NanSettings },
+	});
+	// The answers' media, inline (the `AnswerFoot` token): pictures and sounds a
+	// reply names, from the conversation's machine.
+	self.contribute(Components, [componentOf(AnswerFoot, NanAnswerFoot, { replaces: true })]);
+	// The NaN tools' cards: the speech's player, the transcription's text, the usage rows.
+	for (const { tool, card } of NAN_TOOL_CARDS) toolCard(self, tool, card);
+	// The usage in the coding rail's own section, always in sight.
+	self.contribute(CodingRailSections, [
+		{
+			slot: "body",
+			part: nanProviderPlugin.id("usage"),
+			order: 60,
+			title: messages.message("usageRailTitle"),
+			component: NanUsageSection,
+		},
+	]);
+	// `/nan-usage` in the composer's `/` list: inserts the command text, which the
+	// NaN prompt section on the worker turns into the `usage` tool's card.
+	composerPart(self, {
+		slot: "suggestions",
+		part: nanProviderPlugin.id("usage-command"),
+		trigger: { character: "/", position: "start" },
+		completes: {
+			kind: "text",
+			title: messages.message("usageCommandTitle"),
+			source: UsageCommandSource,
+		},
 	});
 	self.contribute(Translations, messages.translations);
 });
@@ -108,64 +144,4 @@ export function NanSettings({
 			)}
 		</Stack>
 	);
-}
-
-/** The usage widget: credits first (frozen warned), then the window's totals, cache share named. */
-function UsageWidget({ raw }: { raw: UsageSnapshot }) {
-	const { t } = useMessages(messages);
-	if (BigInt(raw.at) === 0n) return <RowNote>{t("usageNever")}</RowNote>;
-	if (raw.status === "noKey") return <RowNote>{t("usageNoKey")}</RowNote>;
-	if (raw.status === "failed") return <ErrorLine text={t("usageFailed")} />;
-	const totals = raw.totals;
-	if (totals === undefined) return <RowNote>{t("usageFailed")}</RowNote>;
-	const cacheShare = totals.promptTokens > 0 ? Math.round((100 * totals.cachedTokens) / totals.promptTokens) : 0;
-	return (
-		<RowList data-nan-usage>
-			{raw.credits === undefined ? null : (
-				<>
-					<ValueRow
-						label={t("usageRemaining")}
-						value={`${fmt(raw.credits.remaining)} / ${fmt(raw.credits.allowance)}`}
-					/>
-					{raw.credits.packCredits > 0 ? (
-						<ValueRow label={t("usagePack")} value={fmt(raw.credits.packCredits)} />
-					) : null}
-					{raw.credits.frozen ? <ErrorLine text={t("usageFrozen")} /> : null}
-				</>
-			)}
-			<ValueRow
-				label={t("usagePromptTokens")}
-				value={`${fmt(totals.promptTokens)} (${t("usageCachedTokens").toLowerCase()} ${cacheShare}%)`}
-			/>
-			<ValueRow label={t("usageOutputTokens")} value={fmt(totals.completionTokens)} />
-			<ValueRow label={t("usageRequests")} value={fmt(totals.apiRequests)} />
-			<ValueRow label={t("usageWindow")} value={t("usageWindowDays", raw.days)} />
-		</RowList>
-	);
-}
-
-/** The window's length and the Refresh (Manage). */
-function UsageActions({
-	onRefresh,
-	pending,
-	error,
-}: {
-	onRefresh: (days?: number) => void;
-	pending: boolean;
-	error: string | undefined;
-}) {
-	const { t } = useMessages(messages);
-	return (
-		<div data-nan-usage-actions>
-			<button type="button" disabled={pending} onClick={() => onRefresh()}>
-				{pending ? t("usageRefreshing") : t("usageRefresh")}
-			</button>
-			<ErrorLine text={error} />
-		</div>
-	);
-}
-
-/** A count with thousands' separators (the model calls' credits carry one decimal). */
-function fmt(n: number): string {
-	return n.toLocaleString();
 }

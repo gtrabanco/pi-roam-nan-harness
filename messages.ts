@@ -34,6 +34,22 @@ export const messages = nanProviderPlugin.messages({
 		usageRemaining: "Remaining",
 		usagePack: "Pack credits",
 		usageFrozen: "The subscription is inactive.",
+		usageCommand: "nan-usage",
+		usageCommandHint: "Show the NaN usage",
+		usageCommandTitle: "Commands",
+		usageRailTitle: "NaN usage",
+		cardUsage: "Read NaN usage",
+		cardUsageRunning: "Reading NaN usage",
+		cardUsageTimes: (count: number, place: "first" | "later") =>
+			`${place === "first" ? "Read" : "read"} NaN usage${count === 1 ? "" : ` ${count} times`}`,
+		cardSpoke: "Spoke the text",
+		cardSpeaking: "Speaking the text",
+		cardSpokeTimes: (count: number, place: "first" | "later") =>
+			`${place === "first" ? "Spoke" : "spoke"} audio${count === 1 ? "" : ` ${count} times`}`,
+		cardTranscribed: "Transcribed the audio",
+		cardTranscribing: "Transcribing the audio",
+		cardTranscribedTimes: (count: number, place: "first" | "later") =>
+			`${place === "first" ? "Transcribed" : "transcribed"} audio${count === 1 ? "" : ` ${count} times`}`,
 		audioTranscribe: "Transcribe",
 		audioTranscribeNote:
 			"Writes an audio file's transcription from the session's machine (NaN Whisper, /audio/transcriptions).",

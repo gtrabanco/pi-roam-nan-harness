@@ -6,10 +6,10 @@
 // bytes; the key stays on the server with the request's auth.
 
 import {
-	agentTool,
 	bytes,
 	type Context,
 	described,
+	type JsonObject,
 	obj,
 	oneOf,
 	opt,
@@ -94,12 +94,13 @@ const AudioBytes = bytes({ max: MAX_AUDIO_BYTES });
 function transcribe(): CodeModeTool {
 	const Answer = obj({ text: described(str({ max: 500_000 }), "The transcription."), characters: str() });
 	return defineTool({
-		name: agentTool(NanModels.name, "transcribe"),
+		name: "transcribe",
 		description:
 			"Transcribes an audio file of this session's machine with NaN Whisper (`provider` is this session's NaN " +
 			"model provider, as `pi__things__workspace__things` names it). `path` is a file the session's tools read; " +
 			'`language` (a code like "en") narrows it; `verbose` answers the endpoint\'s segment-level JSON. Answers ' +
-			"`{ text, characters }`. Needs a machine; the file is uploaded once (25 MiB at most).",
+			"`{ text, characters }` (the transcript draws the transcription under the call). Needs a machine; the file is " +
+			"uploaded once (25 MiB at most).",
 		parameters: obj({
 			provider: described(str({ min: 1, max: 200 }), "The NaN model provider's thing."),
 			path: described(str({ min: 1, max: 4096 }), "The audio file's path on this machine."),
@@ -107,6 +108,9 @@ function transcribe(): CodeModeTool {
 			verbose: opt(described(str({ max: 10, pattern: "^true$" }), 'The segment-level JSON ("true").')),
 		}),
 		structuredOutputSchema: Answer,
+		// A settled script's call keeps no output: the transcription rides its subject
+		// (capped: a subject holds 1024 characters) so the card draws it after the script.
+		subject: transcriptionSubject,
 		execute: async ({ provider, path, language, verbose }, api, context) => {
 			if (api.env === undefined) throw noMachine("transcribe");
 			const file = await readAudio(api.env, path, context);
@@ -130,12 +134,12 @@ function transcribe(): CodeModeTool {
 function speak(source: AudioSource): CodeModeTool {
 	const Answer = obj({ path: described(str({ max: 4096 }), "Where the audio was written."), mimeType: str() });
 	return defineTool({
-		name: agentTool(NanModels.name, "speak"),
+		name: "speak",
 		description:
 			"Speaks `text` with NaN Kokoro into a file on this session's machine (`voice` from the catalog " +
 			'("af_heart", "ef_dora", ...), `format`: "mp3" by default, `speed` 0.25-4.0 as its number in text). Answers ' +
-			"`{ path, mimeType }` — a script reads it back or plays it on the machine; the transcript carries the " +
-			"words, never the audio. Needs a machine.",
+			"`{ path, mimeType }` — the transcript draws its player under the call; mention `path` in your reply (a code " +
+			"span or a Markdown link) to show it there too. Needs a machine.",
 		parameters: obj({
 			provider: described(str({ min: 1, max: 200 }), "The NaN model provider's thing."),
 			text: described(str({ min: 1, max: 10_000 }), "The text spoken."),
@@ -144,6 +148,9 @@ function speak(source: AudioSource): CodeModeTool {
 			speed: opt(described(str({ min: 1, max: 10 }), "The pace, 0.25 to 4.0, as text (the endpoint's number).")),
 		}),
 		structuredOutputSchema: Answer,
+		// A settled script's call keeps no output: where the audio landed rides its
+		// subject so the card draws its player after the script.
+		subject: spokenSubject,
 		execute: async ({ provider, text, voice, format, speed }, api, context) => {
 			if (api.env === undefined) throw noMachine("speak");
 			if (voice !== undefined && !knownVoice(voice)) {
@@ -167,6 +174,32 @@ function speak(source: AudioSource): CodeModeTool {
 			return answered(value);
 		},
 	});
+}
+
+/** The longest transcription text a subject holds (its compact JSON stays under the 1,024-character bound). */
+const SUBJECT_TEXT = 800;
+
+/** `speak`'s subject: the audio file it wrote, as its card draws it. */
+function spokenSubject(_args: object, outcome: { readonly structuredOutput?: unknown } | undefined): JsonObject {
+	const answer = recordOf(outcome?.structuredOutput);
+	return typeof answer?.path === "string"
+		? { path: answer.path, ...(typeof answer.mimeType === "string" ? { mimeType: answer.mimeType } : {}) }
+		: {};
+}
+
+/** `transcribe`'s subject: the start of the text, so its card shows the transcription after a settled script. */
+function transcriptionSubject(_args: object, outcome: { readonly structuredOutput?: unknown } | undefined): JsonObject {
+	const text = recordOf(outcome?.structuredOutput)?.text;
+	return typeof text === "string" && text !== ""
+		? { text: text.length > SUBJECT_TEXT ? `${text.slice(0, SUBJECT_TEXT - 1)}…` : text }
+		: {};
+}
+
+/** `value` when strict JSON's object, else `undefined`. */
+function recordOf(value: unknown): Record<string, unknown> | undefined {
+	return typeof value === "object" && value !== null && !Array.isArray(value)
+		? (value as Record<string, unknown>)
+		: undefined;
 }
 
 /** A short name-hash of `text` (its own words are nobody's filename). */
