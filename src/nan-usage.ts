@@ -63,7 +63,6 @@ export interface UsageCredits {
 	/** `true` while the subscription is not active (e.g. a failed payment). */
 	frozen: boolean;
 }
-
 /** What `GET /v1/usage` answers. */
 export interface UsageReport {
 	object: "usage.report";

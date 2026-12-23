@@ -126,15 +126,17 @@ export function NanSettings({
 	const usage = useWatch(held.can.read?.usage);
 	const address = useWatch(held.can.read?.baseUrl);
 	// The Usage tick (`refresh`) gives the read and `refreshUsage`; the face shows
-	// the Refresh action only for a reader with it and a writable face.
+	// the Refresh action only for a reader with it and a writable face. The Widget
+	// tick draws the pin switch on the card (a person who may pin the rail widget).
 	const refresh = readOnly ? undefined : held.can.refresh?.refreshUsage;
+	const pin = held.can.widget !== undefined;
 	const action = useAction(held);
 	if (usage === undefined) return null;
 	return (
 		<Stack data-nan-settings gap="xSmall">
 			<RowHeading>{t("connectionTitle")}</RowHeading>
 			<ValueRow label={t("address")} value={address ?? ""} />
-			<UsageWidget raw={usage} />
+			<UsageWidget pin={pin} raw={usage} />
 			{refresh === undefined ? null : (
 				<UsageActions
 					onRefresh={(days) => action.run((ctx) => refresh({ days }, ctx))}

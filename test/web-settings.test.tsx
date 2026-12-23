@@ -11,12 +11,12 @@ import { after, before, beforeEach, it } from "node:test";
 import { BACKGROUND_CONTEXT as context, invalid } from "@earendil-works/pi-roam/v1";
 import { ids } from "@earendil-works/pi-roam/v1/testing";
 import { type PageStandIns, pageStandIns, standIn, standInValue } from "@earendil-works/pi-roam/v1/testing/page";
-import { useThing } from "@earendil-works/pi-roam/v1/web";
+import { slotOf, useThing } from "@earendil-works/pi-roam/v1/web";
 import type { TextItem, ToolCall } from "@earendil-works/pi-roam/v1/web/transcript";
 import { waitFor } from "@testing-library/dom";
 import { NanModels, type UsageSnapshot } from "../contract.ts";
 import { messages } from "../messages.ts";
-import { NanUsageSection, UsageCommandSource, UsageToolResult } from "../src/web/usage.tsx";
+import { NanUsageSection, UsageCommandSource, UsageToolResult, WidgetShown } from "../src/web/usage.tsx";
 import nanWeb, { NanMake, NanSettings } from "../web.tsx";
 
 const pi = ids.workspace("pi");
@@ -52,7 +52,9 @@ before(async () => {
 				workspace: pi,
 				kind: ids.kind("pi.things.pi"),
 				name: "Root",
-				things: [{ thing: provider, kind: NanModels.name, name: "NaN", ticks: ["read", "manage", "refresh"] }],
+				things: [
+					{ thing: provider, kind: NanModels.name, name: "NaN", ticks: ["read", "manage", "refresh", "widget"] },
+				],
 			},
 			serve: [
 				standIn(NanModels, ({ self }) => ({
@@ -105,6 +107,8 @@ before(async () => {
 beforeEach(() => {
 	refusing = false;
 	snapshot.set(SNAPSHOT);
+	// The pin is the page slot's own: no case starts pinned (the set runs before each case's render).
+	slotOf(page.host as never, WidgetShown as never, "").set(false);
 });
 
 after(() => page.close(context));
@@ -129,11 +133,13 @@ it("draws the stored connection's rows (a render with hooks runs, no free-variab
 	assert.deepEqual(page.errors, [], "no render error");
 });
 
-it("shows the usage rows for a stored ok snapshot (credits, window, cache share)", async () => {
+it("draws the usage card for a stored ok snapshot (balance, kinds, cache rate)", async () => {
 	page.render(<Settings />);
-	await waitFor(() => assert.ok(page.screen.getByText("93 / 100"), "the credits row"));
-	assert.ok(page.screen.getByText(t("usageWindowDays", 30)), "the window row's value");
-	assert.ok(page.screen.getByText("1,200 (cached 17%)"), "the input row's cache share");
+	await waitFor(() => assert.ok(document.querySelector("[data-nan-usage]"), "the usage card"));
+	assert.ok(document.querySelector("[data-nan-usage-credits]"), "the credits head");
+	assert.ok(document.querySelector("[data-nan-usage-kinds]"), "the tokens by kind");
+	assert.ok(document.querySelector("[data-nan-usage-cache]"), "the cache rate's meter");
+	assert.ok(page.screen.getByText(/17%/), "the cache rate's figure (200 of 1200 cached)");
 	assert.deepEqual(page.errors, []);
 });
 
@@ -172,17 +178,22 @@ function usageCall(usage: UsageSnapshot): ToolCall {
 	} as unknown as ToolCall;
 }
 
-it("draws the coding rail's usage section from the provider's stored snapshot", async () => {
-	page.render(<NanUsageSection model={undefined as never} root={pi} />);
-	await waitFor(() => assert.ok(page.screen.getByText("93 / 100"), "the credits row in the rail"));
-	assert.ok(page.screen.getByText("1,200 (cached 17%)"), "the input row in the rail");
+it("hides the pin switch while the widget tick is off, and draws it back when it returns", async () => {
+	// Nothing mounted while the grant turns (the previous case's holds go first).
+	page.render(null);
+	page.behavior.setTicks(provider, ["read", "manage", "refresh"]);
+	page.render(<Settings />);
+	await waitFor(() => assert.ok(document.querySelector("[data-nan-usage]"), "the card draws"));
+	assert.equal(page.screen.queryByRole("switch"), null, "no pin without the widget tick");
+	page.behavior.setTicks(provider, ["read", "manage", "refresh", "widget"]);
+	await waitFor(() => assert.ok(page.screen.getByRole("switch"), "the pin with the tick"));
 	assert.deepEqual(page.errors, []);
 });
 
 it("draws the usage tool's card from the snapshot its call kept", async () => {
 	page.render(<UsageToolResult call={usageCall(SNAPSHOT)} />);
-	await waitFor(() => assert.ok(page.screen.getByText("93 / 100"), "the credits row in the card"));
-	assert.ok(page.screen.getByText(t("usageWindowDays", 30)), "the window row in the card");
+	await waitFor(() => assert.ok(document.querySelector("[data-nan-usage]"), "the styled card in the transcript"));
+	assert.ok(document.querySelector("[data-nan-usage-credits]"), "the credits head in the card");
 	assert.deepEqual(page.errors, []);
 });
 
@@ -208,5 +219,18 @@ it("offers `/nan-usage` in the composer's `/` list, inserting the command", asyn
 	);
 	page.render(<Source query="zzz" />);
 	await waitFor(() => assert.equal(items.length, 0, "none for a query that names nothing"));
+	assert.deepEqual(page.errors, []);
+});
+
+it("draws the coding rail's usage card once the widget is pinned, and hides it unpinned", async () => {
+	// Unpinned (the slot's initial): the section draws nothing.
+	page.render(<NanUsageSection model={undefined as never} root={pi} />);
+	await waitFor(() => assert.equal(document.querySelector("[data-nan-usage-section]"), null, "nothing unpinned"));
+	// The pin is the page's own slot; the card's switch writes it (the next case draws it on the card). Pinned, the
+	// same section draws the provider's widget.
+	slotOf(page.host as never, WidgetShown as never, "").set(true);
+	page.render(<NanUsageSection model={undefined as never} root={pi} />);
+	await waitFor(() => assert.ok(document.querySelector("[data-nan-usage-widget]"), "the rail's widget once pinned"));
+	assert.ok(document.querySelector("[data-nan-usage]"), "the styled card in the rail");
 	assert.deepEqual(page.errors, []);
 });

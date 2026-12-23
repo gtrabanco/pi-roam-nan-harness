@@ -6,9 +6,15 @@
 
 import type { Ctx, EpochMs, IdOf, PiRoamPrincipal, Static } from "@earendil-works/pi-roam/v1";
 import { Secrets, withSecret } from "@earendil-works/pi-roam/v1/server/secrets";
-import { NanModels, UsageSnapshot } from "../../contract.ts";
+import { NanModels, UsageSnapshot, type UsageSnapshotModel } from "../../contract.ts";
 import { nanProviderPlugin } from "../../plugin.ts";
-import { fetchUsageReport, type UsageReport, type UsageTotals, usageWindow } from "../nan-usage.ts";
+import {
+	fetchUsageReport,
+	type UsageModelTotals,
+	type UsageReport,
+	type UsageTotals,
+	usageWindow,
+} from "../nan-usage.ts";
 import { type Credential, hasKey } from "./credentials.ts";
 
 /** Nothing read yet. */
@@ -21,13 +27,18 @@ export const Usage = nanProviderPlugin.thingValue(NanModels, "usage", {
 	empty: EMPTY,
 });
 
-/** The window the first read of a thing keeps (`refreshUsage` offers the others). */
+/** The window's default length and the per-model breakdown's cap. */
 const DEFAULT_DAYS = 30;
+const BY_MODEL_MAX = 24;
 
 /** The report's answer as the snapshot keeps it. */
 function snapshotOf(report: UsageReport, days: number, at: Static<typeof EpochMs>): Static<typeof UsageSnapshot> {
 	const totals: UsageTotals = report.totals;
 	const credits = report.credits;
+	// Heaviest first: the donut draws the top of the list and folds the rest into Other.
+	const byModel = [...totals.by_model]
+		.toSorted((a, b) => b.credits - a.credits || b.total_tokens - a.total_tokens)
+		.slice(0, BY_MODEL_MAX);
 	return {
 		status: "ok",
 		at,
@@ -49,8 +60,23 @@ function snapshotOf(report: UsageReport, days: number, at: Static<typeof EpochMs
 						remaining: credits.remaining,
 						packCredits: credits.pack_credits,
 						frozen: credits.frozen,
+						periodStart: credits.period_start,
+						periodEnd: credits.period_end,
 					},
 				}),
+		...(byModel.length > 0 ? { byModel: byModel.map(modelOf) } : {}),
+	};
+}
+
+/** One `/usage` row's per-model totals, as the snapshot keeps it. */
+function modelOf(row: UsageModelTotals): UsageSnapshotModel {
+	return {
+		model: row.model,
+		promptTokens: row.prompt_tokens,
+		cachedTokens: row.cached_tokens,
+		completionTokens: row.completion_tokens,
+		apiRequests: row.api_requests,
+		credits: row.credits,
 	};
 }
 

@@ -22,7 +22,7 @@ pi-roam plugin install git:github.com/gtrabanco/pi-roam-nan-harness
 ### 2. Setup
 1. **Get a key** from the [NaN platform](https://cloud.nan.builders/r/7GK06FX8) (user settings → API Keys).
 2. **Add the provider** in Pi Roam — the make form takes the address, then the key through the kind's own sign-in flow (`api_key`).
-3. **Authorize roles**: `use` (chat/models), `audio` (transcribe/speak), and `refresh` (Usage widget).
+3. **Authorize roles**: `use` (chat/models), `audio` (transcribe/speak), and `refresh`/`widget` (the Usage widget: refresh and pin it to the sidebar).
 
 ---
 
@@ -33,7 +33,7 @@ pi-roam plugin install git:github.com/gtrabanco/pi-roam-nan-harness
 - **Dedicated GPU endpoints** — Model IDs prefixed `dedicated/<endpoint_uuid>`, billed to your GPU balance.
 - **Audio tools** — `transcribe` (Whisper) and `speak` (Kokoro) as worker-side tools, and `usage` (the provider's stored usage snapshot).
 - **Inline media** — pictures and sounds a reply names (a generated image, a spoken audio file) show inline under the answer: a thumbnail grid that opens a full-screen viewer, or a player.
-- **Usage widget** — the connection's Settings face and the coding rail's own section: credits, tokens by kind, requests and the window, with Refresh. `/nan-usage` in the composer shows the same rows inline as the `usage` tool's card.
+- **Usage widget** — the connection's Settings face and the coding rail's own section: the balance against the allowance with a meter, the renew line, pack credits, the cache hit rate, tokens by kind, the window's spend as a bar and the credits-per-model donut — styled after the NaN console's cards. `/nan-usage` in the composer draws the same card as the `usage` tool's result; `/nan-usage widget` asks for it with its pin — the card's **Show in the sidebar** switch keeps the widget in the coding rail on every page of that device until it's switched off (a person's own choice, kept per browser).
 - **Defensive request chain** — Includes OpenAI-compatible payload sanitization, reasoning-only stream guards, and context-overflow classification.
 - **Prompt cache** — `cache_control` / `prompt_cache_retention` passthrough (e.g., for Claude models).
 - **Provider attribution** — Adds an `X-Pi-Provider` identity header to outgoing requests.

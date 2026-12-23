@@ -5,6 +5,7 @@
 // this file.
 
 import {
+	arr,
 	bool,
 	bytes,
 	EpochMs,
@@ -65,12 +66,34 @@ export const UsageSnapshot = obj({
 			remaining: num(),
 			packCredits: num(),
 			frozen: bool(),
+			/** The period's first day, `YYYY-MM-DD` (optional: older stored rows name none). */
+			periodStart: opt(str()),
+			/** The period's last day, `YYYY-MM-DD` (optional: older stored rows name none). */
+			periodEnd: opt(str()),
 		}),
+	),
+	/** The window's usage per model (`ok` only), heaviest first, at most 24 — the breakdown's food. */
+	byModel: opt(
+		arr(
+			obj({
+				model: str(),
+				promptTokens: int(),
+				cachedTokens: int(),
+				completionTokens: int(),
+				apiRequests: int(),
+				credits: num(),
+			}),
+		),
 	),
 });
 
 /** The usage snapshot the kind keeps per thing (see `UsageSnapshot`). */
 export type UsageSnapshot = Static<typeof UsageSnapshot>;
+
+/** The snapshot's per-model row (see `UsageSnapshot.byModel`). */
+export type UsageSnapshotModel = Static<typeof UsageSnapshot>["byModel"] extends readonly (infer M)[] | undefined
+	? M
+	: never;
 
 /** A partial connection change (see `ConnectionPatch`). */
 export type ConnectionPatch = {
@@ -125,6 +148,13 @@ export const NanModels = nanProviderPlugin.thing("nan", {
 	ticks: {
 		refresh: {
 			label: messages.message("tickUsage"),
+			gives: ["read", "refreshUsage"],
+			for: "people",
+			atLeast: editor,
+		},
+		// The widget's pinned card and its pin switch (a person's own page choice): who reads the usage may pin it.
+		widget: {
+			label: messages.message("tickWidget"),
 			gives: ["read", "refreshUsage"],
 			for: "people",
 			atLeast: editor,

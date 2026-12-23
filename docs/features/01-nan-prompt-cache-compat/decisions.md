@@ -16,6 +16,7 @@ Append-only open-questions ledger (`open-questions@1`). Format: date | question 
 ```text
 path-protection-records@1
 kind | paths | phase | date | authority | justification
+justification | test/zz-probe.test.tsx | P2 | 2026-12-23 | execute-phase | Temporary render probe for the new styled widget; deleted after diagnosis (pre-freeze create, transient)
 justification | test/sanitizer-cache.test.ts | P2 | 2026-12-22 | execute-phase | P2's own task names unit tests for cache_control/prompt_cache_retention passthrough; the case lands as a new test file (pre-freeze create)
 justification | test/catalog-prompt-cache.test.ts | P3 | 2026-12-23 | execute-phase | P3's task is a catalog-shape test asserting the scoped tiers and the non-scoped absence; it lands as its own case file beside the P2 sanitizer case (pre-freeze create)
 justification | test/web-settings.test.tsx | P1 | 2026-12-22 | execute-phase | The owner asked for page/e2e tests after two install rollouts failed on web-facet crashes tsc cannot see; the test mounts the facet's real Settings face on page stand-ins (pre-freeze create)

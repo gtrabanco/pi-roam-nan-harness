@@ -1,0 +1,298 @@
+/*
+ * The NaN usage widget (usage.tsx): the provider's consumption as one card —
+ * credits with a meter, tokens by kind, cache hit rate, a segmented spend bar
+ * and the credits-per-model donut — styled after the NaN console's usage
+ * cards, in Elanor's tokens only (variant colours come from the semantic
+ * tokens; no fixed colour, so it follows light and dark alike). The rail tile
+ * is the same card at its compact size (`data-compact`).
+ */
+
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-gap-medium);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-canvas);
+	font-variant-numeric: tabular-nums;
+	min-inline-size: 0;
+}
+
+/* The credits head: the balance big, the window and renew line beside it. */
+.head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.balance {
+	display: flex;
+	align-items: baseline;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	font: var(--semantic-typography-ui-secondary);
+	color: var(--semantic-color-text-primary);
+}
+
+.balance > strong {
+	font: var(--semantic-typography-ui-primary);
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+}
+
+.unit {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.window {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+/* A labelled meter row (credits used, cache hit rate). */
+.meterRow {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	min-inline-size: 0;
+}
+
+.meterLabel {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+}
+
+.meter {
+	display: block;
+	inline-size: 100%;
+}
+
+.track {
+	display: block;
+	inline-size: 100%;
+	block-size: var(--semantic-dimension-size-xx-small);
+}
+
+/* The kind rows below the meters: input, cached, output, requests. */
+.kinds {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-large);
+	justify-items: start;
+}
+
+.kind {
+	display: flex;
+	align-items: baseline;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.kind > strong {
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+}
+
+.dot {
+	flex: none;
+	inline-size: 0.5rem;
+	block-size: 0.5rem;
+	border-radius: 50%;
+	background: var(--semantic-color-background-fill-data-viz-100);
+	translate: 0 0.05em;
+}
+
+.dot[data-kind="cached"] {
+	background: var(--semantic-color-background-fill-data-viz-400);
+}
+
+.dot[data-kind="output"] {
+	background: var(--semantic-color-border-warning);
+}
+
+/* The window's spend as one bar of segments, its parts in the same colours. */
+.spend {
+	display: flex;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	align-items: center;
+	min-inline-size: 0;
+}
+
+.spendBar {
+	display: flex;
+	flex: 1;
+	min-inline-size: 0;
+	block-size: var(--semantic-dimension-size-x-small);
+	overflow: hidden;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-fill-secondary);
+}
+
+.spendBar > span {
+	display: block;
+	block-size: 100%;
+}
+
+.spendBar > [data-part="input"] {
+	background: var(--semantic-color-background-fill-data-viz-100);
+}
+
+.spendBar > [data-part="cached"] {
+	background: var(--semantic-color-background-fill-data-viz-400);
+}
+
+.spendBar > [data-part="output"] {
+	background: var(--semantic-color-border-warning);
+}
+
+.spendTotal {
+	flex: none;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.spendTotal > strong {
+	color: var(--semantic-color-text-primary);
+	font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+/* The credits-per-model donut beside its legend. */
+.breakdown {
+	display: flex;
+	gap: var(--semantic-dimension-space-gap-medium);
+	align-items: center;
+	min-inline-size: 0;
+	flex-wrap: wrap;
+}
+
+.donut {
+	position: relative;
+	flex: none;
+	inline-size: 6.5rem;
+	block-size: 6.5rem;
+}
+
+.donut > svg {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+	rotate: -90deg;
+}
+
+.donutTrack,
+.donutSlice {
+	fill: none;
+	stroke-width: 3.6;
+}
+
+.donutTrack {
+	stroke: var(--semantic-color-background-fill-secondary);
+}
+
+.donutSlice {
+	stroke: var(--semantic-color-background-fill-data-viz-100);
+}
+
+.donutSlice:nth-child(2) {
+	stroke: var(--semantic-color-background-fill-data-viz-400);
+}
+
+.donutSlice:nth-child(3) {
+	stroke: var(--semantic-color-border-warning);
+}
+
+.donutSlice:nth-child(4) {
+	stroke: var(--semantic-color-background-fill-data-viz-700);
+}
+
+.donutSlice:nth-child(5) {
+	stroke: var(--semantic-color-background-fill-data-viz-600);
+}
+
+.donutSlice:nth-child(6) {
+	stroke: var(--semantic-color-icon-secondary);
+}
+
+.donutCenter {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	pointer-events: none;
+}
+
+.donutCenter > strong {
+	font: var(--semantic-typography-ui-secondary);
+	color: var(--semantic-color-text-primary);
+}
+
+.donutCenter > span {
+	font: var(--semantic-typography-ui-tertiary);
+	color: var(--semantic-color-text-secondary);
+}
+
+.models {
+	flex: 1;
+	min-inline-size: 12rem;
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.models > li {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	min-inline-size: 0;
+}
+
+.models > li > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.models > li > span:last-child {
+	flex: none;
+	color: var(--semantic-color-text-primary);
+	font-variant-numeric: tabular-nums;
+}
+
+/* The compact tile (the rail): the same card, one column, tighter. */
+[data-compact] .kinds {
+	grid-template-columns: 1fr;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+}
+
+[data-compact] .breakdown {
+	flex-direction: row;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+[data-compact] .donut {
+	inline-size: 5rem;
+	block-size: 5rem;
+}
+
+[data-compact] .models > li:nth-child(n + 6) {
+	display: none;
+}
