@@ -140,3 +140,9 @@
 - **Files:** 0 files; discipline turn only.
 - **Summary:** Discipline close-out: appended this narrative entry (the early `render` output at 18:27 had landed a bare mechanical block with the Bun-migration prose still unstamped), then committed and verified a clean tree.
 - **Next:** PR #4 (Closes #3) is OPEN awaiting the owner's /audit-pr and merge — forge-verified this turn: state OPEN, mergedAt null. Five changeset fragments pending the next `bun run release`.
+
+## 2026-12-24T18:29:02Z — feat/3-pi-111-parity-adoption — narrative
+- **Commits:** 23 (`623a1afb…dd3396ea`)
+- **Files:** 96 files
+- **Summary:** Discipline turn on the 3-pi-111-parity lane, no code: appended the two pending log entries (auto Bun-migration block + this narrative companion), forge-verified PR #4 (Closes #3) still OPEN, mergedAt null, and left the tree clean at dd3396e. The lane's engineering work (21 commits: scaffold, Bun migration with the bun-compat patcher, unit 3 pi-ai 1.11.0 parity — promptCacheKeyMode, supportsMidConvoToolAdditions, live refreshModels + Settings row — REVIEW-PASS) plus the separate web-session work on main (peer ^1.10.0, web-facet fixes, useState fix + page e2e, inline media/tool cards//nan-usage/rail usage) is already committed; nothing rides uncommitted.
+- **Next:** PR #4 (Closes #3) is OPEN awaiting the owner's /audit-pr and merge — forge-verified this turn. Five changeset fragments pending the next `bun run release`. After merge: re-run /discover-repository-state against the post-merge HEAD (snapshot covers 2026-12-24-01 must move) and update AGENTS.md's command list to the Bun forms.
