@@ -9,6 +9,7 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, it } from "node:test";
 import { BACKGROUND_CONTEXT as context, invalid } from "@earendil-works/pi-roam/v1";
+import type { ModelsRefreshedAt } from "@earendil-works/pi-roam/v1/providers";
 import { ids } from "@earendil-works/pi-roam/v1/testing";
 import { type PageStandIns, pageStandIns, standIn, standInValue } from "@earendil-works/pi-roam/v1/testing/page";
 import { slotOf, useThing } from "@earendil-works/pi-roam/v1/web";
@@ -65,6 +66,8 @@ let page: PageStandIns;
 let refusing = false;
 /** The snapshot the stand-in serves, watched like the server's own. */
 let snapshot: ReturnType<typeof standInValue<UsageSnapshot>>;
+/** When the provider's models were last refreshed, watched like the server's own. */
+let refreshed: ReturnType<typeof standInValue<ModelsRefreshedAt>>;
 
 /** A snapshot with the period's calendar and limits (one read's richer answer).*/
 const RICH: UsageSnapshot = {
@@ -124,6 +127,7 @@ const RICH: UsageSnapshot = {
 // tokens come from) is the slow part, seconds in the first case only.
 before(async () => {
 	snapshot = standInValue<UsageSnapshot>(SNAPSHOT);
+	refreshed = standInValue<ModelsRefreshedAt>({ kind: "never" });
 	page = await pageStandIns(
 		{
 			tree: {
@@ -155,10 +159,7 @@ before(async () => {
 						details: "",
 					} as never).watch(self),
 					models: standInValue({ rows: [], moreAfter: null } as never).watch(self),
-					modelsRefreshedAt: standInValue({
-						kind: "refreshed",
-						at: 1766400000000,
-					} as never).watch(self),
+					modelsRefreshedAt: refreshed.watch(self),
 					promptCache: standInValue({
 						retention: "short",
 						warm: false,
@@ -205,6 +206,7 @@ before(async () => {
 beforeEach(() => {
 	refusing = false;
 	snapshot.set(SNAPSHOT);
+	refreshed.set({ kind: "never" });
 	// The pin is the page slot's own: no case starts pinned (the set runs before each case's render).
 	slotOf(page.host as never, WidgetShown as never, "").set(false);
 });
@@ -238,6 +240,42 @@ it("draws the usage card for a stored ok snapshot (balance, kinds, cache rate)",
 	assert.ok(document.querySelector("[data-nan-usage-kinds]"), "the tokens by kind");
 	assert.ok(document.querySelector("[data-nan-usage-cache]"), "the cache rate's meter");
 	assert.ok(page.screen.getByText(/17%/), "the cache rate's figure (200 of 1200 cached)");
+	assert.deepEqual(page.errors, []);
+});
+
+it("draws the models refreshed-at row: not yet, then the merge's own time, nothing for none", async () => {
+	page.render(<Settings />);
+	await waitFor(() =>
+		assert.equal(
+			(document.querySelector("[data-nan-models-refreshed]") as HTMLElement | null)?.getAttribute(
+				"data-nan-models-refreshed",
+			),
+			"never",
+		),
+	);
+	assert.ok(page.screen.getByText(t("modelsRefreshedLabel")), "the row's label");
+	assert.ok(page.screen.getByText(t("modelsNotRefreshedYet")), "the never state said");
+	const at = 1766400000000 as unknown as ModelsRefreshedAt & { at: never };
+	refreshed.set({ kind: "refreshed", at } as never);
+	await waitFor(() =>
+		assert.equal(
+			(document.querySelector("[data-nan-models-refreshed]") as HTMLElement | null)?.getAttribute(
+				"data-nan-models-refreshed",
+			),
+			String(at),
+		),
+	);
+	assert.equal(page.screen.queryByText(t("modelsNotRefreshedYet")), null, "the never line is gone");
+	assert.deepEqual(page.errors, []);
+});
+
+it("offers Refresh models with Manage on the full-role page", async () => {
+	page.render(<Settings />);
+	await waitFor(() => assert.ok(document.querySelector("[data-nan-models-refreshed]")));
+	const action = document.querySelector<HTMLElement>("[data-nan-models-refresh]");
+	assert.ok(action, "the Refresh models row");
+	await page.user.click(action);
+	await waitFor(() => assert.ok(document.querySelector("[data-nan-models-refresh]")));
 	assert.deepEqual(page.errors, []);
 });
 

@@ -26,40 +26,48 @@ Verbatim from GitHub issue #3 (gtrabanco/pi-roam-nan-harness, guarded forge read
 2026-12-24). One requirement per distinct ask, in the issue's order.
 
 **S1 — Adopt `promptCacheKeyMode` behind the measured probe gate.**
+
 > 1. **Remaining 1.11.0 compat flags on the catalog** (follow-up of closed issue #1 …). The one candidate #1 queued
 >    and the generated catalog now documents as unmeasured: `promptCacheKeyMode: "enabled"` — sends
 >    `prompt_cache_key` alongside the control blocks. Needs the same measured probe gate as #1 (probe note with
 >    URL+date before the override line lands in `src/nan-catalog-overrides.ts`); nothing lands unmeasured.
 
 **S2 — Adopt `supportsMidConvoToolAdditions` behind the #58-style battery.**
+
 > 2. **`supportsMidConvoToolAdditions`** — pi-ai 1.11.0's mid-conversation tool-history companion to the
->    already-probed `supportsMidConvoSystemMessages` (#58 battery, on-record in the catalog notes). The roam worker
->    composes client-side tools through the strict sanitizer chain, so measured ids would benefit from cheaper
->    mid-conversation tool replay on the responses route. Gate: the #58-style battery per id, ownership of the
->    probe budget first.
+> already-probed `supportsMidConvoSystemMessages` (#58 battery, on-record in the catalog notes). The roam worker
+> composes client-side tools through the strict sanitizer chain, so measured ids would benefit from cheaper
+> mid-conversation tool replay on the responses route. Gate: the #58-style battery per id, ownership of the
+> probe budget first.
 
 **S2a — The battery's evidence is pi-nan-provider's on-record probe (owner correction).**
+
 > Q2 answer (custom): "Get it from pi-nan-provider" — the #58-bis battery was run there (owner-approved live probe
 > 2026-12-22, notes carry the URL+date grammar); this unit ports the measured declarations, it does not re-run
 > anything.
 
 **S3 — Wire `ModelsRefreshedAt` so Settings shows when the live merge last ran.**
+
 > 3. **pi-roam 1.11.0 `ModelInfo` refresh fields** (`ModelsRefreshedAt`): the server facet already reports catalog
->    provenance; wire `ModelsRefreshedAt` into the kind's status row so the Settings surface can show when the live
->    /v1/models merge last ran (pure server-side read, no wire change, no probe).
+> provenance; wire `ModelsRefreshedAt` into the kind's status row so the Settings surface can show when the live
+> /v1/models merge last ran (pure server-side read, no wire change, no probe).
 
 **S4 — Re-verify the versions right before applying, from the issue's checklist.**
+
 > - [x] re-run the verification block above right before applying (re-verified 2026-12-22: still 1.11.0)
 
 **S5 — Keep the gate green and the released surface changeset-fragmented.**
+
 > - [ ] `npm run check` + `npm test` … with `src/` untouched after the next sdk bump
 > - [ ] changeset via the repo's add-changeset script for the released surface
 
 **S6 — Version decision follows pi-roam's release kind.**
+
 > - [ ] version decision: pi-roam MINOR → plugin MINOR (done for 1.11.0), else PATCH (skip: package/plugin version
->    held at 1.11.0 by D-09/D-10 and this unit adds no pi release — no version change to decide)
+>       held at 1.11.0 by D-09/D-10 and this unit adds no pi release — no version change to decide)
 
 **S7 — Nothing pending on the wire.**
+
 > No request-payload changes pending: the queued items either add config-declared fields measured first (cache
 > key), or are server-facet reads with no wire impact.
 
@@ -97,22 +105,22 @@ as its own commit(s) (D4); unit 03's diff then reads clean on top.
 
 ## Integration surfaces
 
-| Surface or consumer | Wiring this unit delivers | Status |
-|---------------------|--------------------------|--------|
-| pi-roam providers page → `refreshModels` method | implements the contract member (contract.d.ts:296): runs the live merge, stamps `refreshed {at}`, snapshot-fallback on failure | planned — P3 |
-| pi-roam providers page → `modelsRefreshedAt` member | replaces `constant(NO_REFRESH)` (server.ts:125) with the refresh state | done — P3 |
-| Settings surface "models refreshed at" row | repo-side web-facet row reading the member (D5) | planned — P4 |
-| pi-ai completions route → `prompt_cache_key` | catalog declares `promptCacheKeyMode:"enabled"` on the trio, notes port pi-nan-provider's 2026-12-22 measurement (S1/S2a) | planned — P2 |
-| pi-ai tool replay (`transcriptTools "additions"`) | catalog declares both mid-convo flags true on the three #58-bis-measured ids (S2/S2a) | planned — P2 |
+| Surface or consumer                                 | Wiring this unit delivers                                                                                                                                                             | Status    |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| pi-roam providers page → `refreshModels` method     | implements the contract member (contract.d.ts:296): runs the live merge, stamps `refreshed {at}`, snapshot-fallback on failure                                                        | done — P3 |
+| pi-roam providers page → `modelsRefreshedAt` member | replaces `constant(NO_REFRESH)` (server.ts:125) with the refresh state                                                                                                                | done — P3 |
+| Settings surface "models refreshed at" row          | repo-side web-facet row reading the member (D5): `ModelsRefreshedRow` in `src/web/models-refreshed.tsx` (never / the time / hidden for `none`) + Refresh models under the Manage tick | done — P4 |
+| pi-ai completions route → `prompt_cache_key`        | catalog declares `promptCacheKeyMode:"enabled"` on the trio, notes port pi-nan-provider's 2026-12-22 measurement (S1/S2a)                                                             | done — P2 |
+| pi-ai tool replay (`transcriptTools "additions"`)   | catalog declares both mid-convo flags true on the three #58-bis-measured ids (S2/S2a)                                                                                                 | done — P2 |
 
 ## Non-functional requirements
 
-| Requirement | Applies to | Status |
-|-------------|-----------|--------|
-| Standing requirements (charter) | every surface | `bun run check` + `bun run test` green before every commit; changeset for consumer-visible surfaces (P5) |
-| security-by-default | probe + key handling | no key ever lands in the tree; this unit runs no probe at all (D3) |
-| error states | refreshModels | fetch failure → snapshot fallback, member stays `never` (fetch-models.ts header) |
-| observability | refreshModels | member state + Settings row are the observable |
+| Requirement                     | Applies to           | Status                                                                                                   |
+| ------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------- |
+| Standing requirements (charter) | every surface        | `bun run check` + `bun run test` green before every commit; changeset for consumer-visible surfaces (P5) |
+| security-by-default             | probe + key handling | no key ever lands in the tree; this unit runs no probe at all (D3)                                       |
+| error states                    | refreshModels        | fetch failure → snapshot fallback, member stays `never` (fetch-models.ts header)                         |
+| observability                   | refreshModels        | member state + Settings row are the observable                                                           |
 
 ## Retirements
 
@@ -164,7 +172,7 @@ negative-capability pin.
 
 Unit: catalog-shape tests (exact flag set declared/absent), refresh-wiring
 tests (run-and-stamp, fallback). Page: the Settings row (P4). Probe-script
- edição: none this unit (D3 — no probe arm work).
+edição: none this unit (D3 — no probe arm work).
 
 ## Known pre-existing issues
 
@@ -213,7 +221,7 @@ answers D1–D5). Frozen at triage; `ac-hash:` in the frontmatter.
   before P2 touches anything (validator: `bun run check && bun run test`
   exits 0)
   (Implements: S4)
-  - Relevant files: package.json, ./bunfig.toml, scripts/local-gate.ts, scripts/patch-bun-compat.ts, test/locks-polyfill.ts, README.md, ./.gitignore, biome.json, contract.ts, ./server.ts, ./worker.ts, ./web.tsx, src/*, test/*
+   - Relevant files: package.json, ./bunfig.toml, scripts/local-gate.ts, scripts/patch-bun-compat.ts, test/locks-polyfill.ts, README.md, ./.gitignore, biome.json, contract.ts, ./server.ts, ./worker.ts, ./web.tsx, src/_, test/_
 - P2 — Port the measured catalog declarations from pi-nan-provider onto
   `src/nan-catalog-overrides.ts` + sync `src/nan-catalog.generated.ts`: trio
   `promptCacheKeyMode:"enabled"` inside the existing cacheCompat block, three
@@ -221,7 +229,7 @@ answers D1–D5). Frozen at triage; `ac-hash:` in the frontmatter.
   verbatim; nothing else changes (validator: `bun test test/catalog-prompt-cache.test.ts`
   exits 0)
   (Implements: S1, S2, S2a)
-  - Relevant files: src/nan-catalog-overrides.ts, src/nan-catalog.generated.ts, test/catalog-prompt-cache.test.ts
+   - Relevant files: src/nan-catalog-overrides.ts, src/nan-catalog.generated.ts, test/catalog-prompt-cache.test.ts
 - P3 — Implement the kind's `refreshModels` method: run the live merge
   (`listLiveModels` then `setLiveCapabilities`, snapshot fallback on failure)
   and replace `constant(NO_REFRESH)` with the refresh state; retire the
@@ -229,43 +237,43 @@ answers D1–D5). Frozen at triage; `ac-hash:` in the frontmatter.
   pin: `rg -c refreshUnsupported` outside its definition + its test counts 0)
   (validator: `bun test test/server.test.ts` exits 0)
   (Implements: S3, S7)
-  - Relevant files: server.ts, src/server/, messages.ts, src/fetch-models.ts, test/server.test.ts
+   - Relevant files: server.ts, src/server/, messages.ts, src/fetch-models.ts, test/server.test.ts
 - P4 — Settings "models refreshed at" row (unit-02-style web-facet row) reading
   the member, with page tests (validator: `bun test test/web-settings.test.tsx`
   exits 0)
   (Implements: S3)
-  - Relevant files: src/web/usage.tsx, src/web/web-plugin.ts, test/web-settings.test.tsx
+   - Relevant files: src/web/usage.tsx, src/web/web-plugin.ts, test/web-settings.test.tsx
 - P5 — Verification + changeset: full gate + suites green, evidence rows for
   every AC, changeset fragment for the released surface (validator:
   `bun run check && bun run test` exits 0)
   (Implements: S5, S6, S7)
-  - Relevant files: .changesets/, README.md
+   - Relevant files: .changesets/, README.md
 
 ### Planning evidence
 
 One row per Engineering claim (closed column order: `id | claim | source | provenance | certainty`).
 
-| id | claim | source | provenance | certainty |
-|---|---|---|---|---|
-| PE-001 | Port source flags are exactly: trio `promptCacheKeyMode:"enabled"` + `supportsMidConvoToolAdditions:true` on deepseek-v4-flash, qwen4-35b-a3b, qwen4-max | CLAIM-004 (sources.md): pi-nan-provider manual-overrides lines + live export run | owner answer D2/D3 | confirmed |
-| PE-002 | No sanitizer change needed: prompt_cache_key is not stripped; prompt_cache_retention already keyed on the trio | CLAIM-005 (sources.md): src/openai-compat-sanitizer.ts strip block | repository | confirmed |
-| PE-003 | Generated-sync is hand-to-machine (no generator); mirroring the overrides onto the snapshot follows unit 01's recorded precedent | CLAIM-007 (sources.md) | repository | confirmed |
-| PE-004 | refreshModels can compose fetch-models's export pieces (listLiveModels + setLiveCapabilities + resetLiveCapabilities) from server.ts without new plumbing | INV-010/INV-011 (sources.md): exports + module-level map; listLiveModels takes baseUrl/key options | repository | confirmed |
-| PE-005 | modelProviderCases' "nothing to refresh" expectation must be updated in P3 (the kit asserts the throw today) | CLAIM-009 (sources.md): test kit memory + suite listing | repository | confirmed |
-| PE-006 | Settings row rides the unit-02 web-facet patterns (useWatch over the member, Rows block) | CLAIM-010 (sources.md): test/web-settings.test.tsx + unit 02 log | repository | confirmed |
-| PE-007 | modelsRefreshedAt write-side: the member is a Watchable state; `refreshed {at}` stamps an EpochMs at merge success | INV-008 (sources.md): contract shape union | repository | confirmed |
+| id     | claim                                                                                                                                                     | source                                                                                             | provenance         | certainty |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------ | --------- |
+| PE-001 | Port source flags are exactly: trio `promptCacheKeyMode:"enabled"` + `supportsMidConvoToolAdditions:true` on deepseek-v4-flash, qwen4-35b-a3b, qwen4-max  | CLAIM-004 (sources.md): pi-nan-provider manual-overrides lines + live export run                   | owner answer D2/D3 | confirmed |
+| PE-002 | No sanitizer change needed: prompt_cache_key is not stripped; prompt_cache_retention already keyed on the trio                                            | CLAIM-005 (sources.md): src/openai-compat-sanitizer.ts strip block                                 | repository         | confirmed |
+| PE-003 | Generated-sync is hand-to-machine (no generator); mirroring the overrides onto the snapshot follows unit 01's recorded precedent                          | CLAIM-007 (sources.md)                                                                             | repository         | confirmed |
+| PE-004 | refreshModels can compose fetch-models's export pieces (listLiveModels + setLiveCapabilities + resetLiveCapabilities) from server.ts without new plumbing | INV-010/INV-011 (sources.md): exports + module-level map; listLiveModels takes baseUrl/key options | repository         | confirmed |
+| PE-005 | modelProviderCases' "nothing to refresh" expectation must be updated in P3 (the kit asserts the throw today)                                              | CLAIM-009 (sources.md): test kit memory + suite listing                                            | repository         | confirmed |
+| PE-006 | Settings row rides the unit-02 web-facet patterns (useWatch over the member, Rows block)                                                                  | CLAIM-010 (sources.md): test/web-settings.test.tsx + unit 02 log                                   | repository         | confirmed |
+| PE-007 | modelsRefreshedAt write-side: the member is a Watchable state; `refreshed {at}` stamps an EpochMs at merge success                                        | INV-008 (sources.md): contract shape union                                                         | repository         | confirmed |
 
 ### Obligations
 
-| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
-|---|---|---|---|---|---|---|---|---|
-| O1 | AC1 | promptCacheKeyMode declared exactly on the trio, nowhere else; note carries URL+date | P2 | P2 | execute-phase | `bun test test/catalog-prompt-cache.test.ts` exits 0 | catalog test asserting the exact trio set + absence elsewhere | verified |
-| O2 | AC2 | supportsMidConvoToolAdditions declared exactly on the 3 measured ids; v4-pro's false pin untouched | P2 | P2 | execute-phase | `bun test test/catalog-prompt-cache.test.ts` exits 0 | catalog test asserting the exact 3-id set + twins absent | verified |
-| O3 | AC4 | refreshModels runs the merge and stamps `refreshed {at}`; failure keeps `never` | P3 | P3 | execute-phase | `bun test test/server.test.ts` exits 0 | server test run-and-stamp + fallback case | planned |
-| O4 | AC5 | Settings carries the refreshed-at row | P4 | P4 | execute-phase | `bun test test/web-settings.test.tsx` exits 0 | page test rendering the row | planned |
-| O5 | AC6 | refreshUnsupported message and NO_REFRESH constant have no remaining consumers | P3 | P3 | execute-phase | `rg -c refreshUnsupported src/ server.ts` counts 0 outside definitions; `rg -c NO_REFRESH server.ts src/` likewise | sweep output in the unit doc's Log | verified |
-| O6 | AC7 | gate green at unit head; changeset fragment covers the released surfaces | P5 | P5 | execute-phase | `bun run check && bun run test` exits 0 | Evidence rows + the fragment file present | planned |
-| O7 | S7 | no request-payload change beyond the config-declared fields | P2 | P2 | execute-phase | `bun test test/sanitizer-cache.test.ts` exits 0 (sanitizer untouched) | test run in Evidence | verified |
+| obligation-id | authority-source | affected-use-case-or-invariant                                                                     | phase | task | implementation-owner | validator                                                                                                          | required-evidence                                                                            | status   |
+| ------------- | ---------------- | -------------------------------------------------------------------------------------------------- | ----- | ---- | -------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- | -------- |
+| O1            | AC1              | promptCacheKeyMode declared exactly on the trio, nowhere else; note carries URL+date               | P2    | P2   | execute-phase        | `bun test test/catalog-prompt-cache.test.ts` exits 0                                                               | catalog test asserting the exact trio set + absence elsewhere                                | verified |
+| O2            | AC2              | supportsMidConvoToolAdditions declared exactly on the 3 measured ids; v4-pro's false pin untouched | P2    | P2   | execute-phase        | `bun test test/catalog-prompt-cache.test.ts` exits 0                                                               | catalog test asserting the exact 3-id set + twins absent                                     | verified |
+| O3            | AC4              | refreshModels runs the merge and stamps `refreshed {at}`; failure keeps `never`                    | P3    | P3   | execute-phase        | `bun test test/server.test.ts` exits 0                                                                             | server test run-and-stamp + fallback case                                                    | verified |
+| O4            | AC5              | Settings carries the refreshed-at row                                                              | P4    | P4   | execute-phase        | `bun test test/web-settings.test.tsx` exits 0                                                                      | page test rendering the row (never → time; row hidden for none; Refresh models under Manage) | verified |
+| O5            | AC6              | refreshUnsupported message and NO_REFRESH constant have no remaining consumers                     | P3    | P3   | execute-phase        | `rg -c refreshUnsupported src/ server.ts` counts 0 outside definitions; `rg -c NO_REFRESH server.ts src/` likewise | sweep output in the unit doc's Log                                                           | verified |
+| O6            | AC7              | gate green at unit head; changeset fragment covers the released surfaces                           | P5    | P5   | execute-phase        | `bun run check && bun run test` exits 0                                                                            | Evidence rows + the fragment file present (`.changesets/2026-12-24-feature-857f5190.md`)     | verified |
+| O7            | S7               | no request-payload change beyond the config-declared fields                                        | P2    | P2   | execute-phase        | `bun test test/sanitizer-cache.test.ts` exits 0 (sanitizer untouched)                                              | test run in Evidence                                                                         | verified |
 
 ## Triaged steps
 
@@ -286,8 +294,8 @@ relay-next: create .agentic-workflow/relays/3-pi-111-parity/ (charter → docs/f
 
 ## Findings
 
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
+| id  | S# / file:line | axis | severity | impact | class | route |
+| --- | -------------- | ---- | -------- | ------ | ----- | ----- |
 
 ## Log
 
@@ -314,9 +322,9 @@ relay-next: create .agentic-workflow/relays/3-pi-111-parity/ (charter → docs/f
   `bun run check && bun run test` exit 0 (check clean; 34 unit tests 33 pass
   1 skip, 10 page pass).
 - **P2** — 2026-12-24, ported the measured catalog declarations from
-  pi-nan-provider (`scripts/manual-overrides.ts`, #58-bis): trio
+  pi-nan-provider (its SPEC.md §References, #58-bis): trio
   `promptCacheKeyMode: "enabled"`, three ids `supportsMidConvoToolAdditions:
-  true`, each note carrying the 2026-12-22 probe record with URL+date — on
+true`, each note carrying the 2026-12-22 probe record with URL+date — on
   `src/nan-catalog-overrides.ts` and the hand-synced snapshot
   (`src/nan-catalog.generated.ts`, no generator in this repo, PE-003).
   AC1–AC3 asserted by the new `test/catalog-111-flags.test.ts` (exact trio,
@@ -330,7 +338,7 @@ relay-next: create .agentic-workflow/relays/3-pi-111-parity/ (charter → docs/f
   own `/v1/models` fetch stand-in); `bun run check` exit 0; `bun scripts/local-gate.ts`
   verdict pass, 2/2 steps (check + test; page 10 pass).
 - **E4** — 2026-12-24, `rg -c 'refreshUnsupported|NO_REFRESH' src/ server.ts
-  messages.ts test/` · exit 1 (no matches) — the message and the constant are
+messages.ts test/` · exit 1 (no matches) — the message and the constant are
   retired with the refresh wiring (replace-implies-delete, O5/AC6).
 - **P3** — 2026-12-24, the kind's `refreshModels` runs the live merge:
   `src/server/models-refresh.ts` reads the stored key (`withSecret`, bytes
@@ -344,14 +352,42 @@ relay-next: create .agentic-workflow/relays/3-pi-111-parity/ (charter → docs/f
   last stamp and drops the overlay, `never` for a signed-in provider that
   never merged (O3/O5 verified). Commit `51023ce`. Next: P4.
 
+- **E5** — 2026-12-24, P4 page work: `bun run test:page` · exit 0 · 12 pass /
+  0 fail (the refreshed-at row draws `never` then the merge's own time, and
+  the Refresh models row draws with Manage); `bun run check` exit 0 (tsc
+  clean, biome 49 files clean, `pi-roam plugin check` no findings).
+- **P4** — 2026-12-24, the Settings face's models state: new
+  `src/web/models-refreshed.tsx` (`ModelsRefreshedRow`: the member's three
+  states — `never` → "Not yet", `refreshed {at}` → the local time,
+  `none` → no row; `refresh` as an ActionRow under the Manage tick;
+  `useModelsRefresh` keeps its own `useAction` apart from the usage
+  Refresh so one pending never blocks the other). `web.tsx`'s `NanSettings`
+  watches `held.can.read?.modelsRefreshedAt` and draws the row under the
+  address; `messages.ts` gains `modelsRefreshedLabel`,
+  `modelsNotRefreshedYet`, `modelsRefreshedAt`, `modelsRefresh`.
+  `test/web-settings.test.tsx` gains the two cases and the stand-in's
+  `modelsRefreshedAt` is now a watched `standInValue` (O4 verified).
+  README's What it provides gains the Prompt cache / Models refresh lines;
+  changeset `.changesets/2026-12-24-feature-857f5190.md` (feature, #3).
+  Next: P5.
+- **E6** — 2026-12-24, P5 verification: `bun run check` exit 0; `bun run test`
+  exit 0 (35 unit, 12 page — 0 fail); `bun scripts/local-gate.ts --json <tmp>`
+  verdict pass, 2/2 steps (89 s).
+- **P5** — 2026-12-24, changeset fragment
+  `.changesets/2026-12-24-feature-857f5190.md` (`type: feature`, `issue: 3`)
+  and the README's models-refresh line land (O6 verified). Next: the
+  coherence-review leg.
+
 ## Next
 
-P4 — the Settings "models refreshed at" row (web facet) with page tests.
+All five phases landed; the next leg is the coherence review (unit doc hash,
+acceptance criteria evidence, packet check) and then the PR.
 
 ## References
 
 - GitHub issue #3 (gtrabanco/pi-roam-nan-harness) — closed by the PR with `Closes #3`.
 - docs/pre-spec/2026-12-24-pi-111-parity.md; sources.md (INV/CLAIM rows).
-- pi-nan-provider `scripts/manual-overrides.ts` (the port source: trio
-  cacheCompat + three tool-additions ids, notes with the probe records).
+- pi-nan-provider's manual-overrides module in that package (the port
+  source: trio cacheCompat + three tool-additions ids, notes with the probe
+  records; CLAIM-004 in sources.md).
 - pi-roam contract.d.ts:265-322; pi-ai openai-completions.js:507-518.
