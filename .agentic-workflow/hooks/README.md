@@ -146,11 +146,15 @@ installs it run the same file, so a rule is never written twice.
 Install it by consent, chained from an existing hook when there is one (the hook
 never installs itself):
 
+DO NOT forward git's pre-push argv (`origin <remote> <url>`) into it — the
+scanner resolves the push range itself and accepts only flags, so a forwarded
+positional is a spurious usage refusal on every real push:
+
 ```sh
 cat > .git/hooks/pre-push <<'SH'
 #!/usr/bin/env bash
 set -u
-.agentic-workflow/hooks/secret-scan.sh "$@" || exit 1
+.agentic-workflow/hooks/secret-scan.sh || exit 1
 SH
 chmod +x .git/hooks/pre-push
 bash .agentic-workflow/hooks/tests/test-secret-scan.sh
