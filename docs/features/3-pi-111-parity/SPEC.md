@@ -377,11 +377,24 @@ messages.ts test/` · exit 1 (no matches) — the message and the constant are
   `.changesets/2026-12-24-feature-857f5190.md` (`type: feature`, `issue: 3`)
   and the README's models-refresh line land (O6 verified). Next: the
   coherence-review leg.
+- **E7** — 2026-12-24, leg 4 final review re-ran the evidence at
+  `51f789b`: `bun run check` exit 0, `bun run test` exit 0 (35 unit 34 pass
+  1 skip, 12 page pass), `unit-doc validate` ok:true, `relay obligations`
+  7/7 PASS, `test-budget --base 498ca71` silent, `secret-scan --base main`
+  0 findings PASS. AC1–AC6 re-derived independently; AC7's gate + changeset
+  confirmed.
+- **R1** — 2026-12-24, fresh-context final review (attempt 1 of 3) at
+  HEAD 51f789b0e1717b5affebd339be6a3f44ec171924: REVIEW-PASS, 0 blockers, 5
+  non-blocking findings — see `docs/features/3-pi-111-parity/review.md`. AC
+  hash re-derived (match, `a16068411da40650a502d1d9ebc854be49628b6c23a6d9f4c5d1bd043bebcc7c`).
 
 ## Next
 
-All five phases landed; the next leg is the coherence review (unit doc hash,
-acceptance criteria evidence, packet check) and then the PR.
+All five phases landed and the final review passed (attempt 1/3). The closing
+leg's duty remains: push the branch, open the PR with `Closes #3`, emit the
+SHA-bound `/review-change` receipt at the PR head (`review-receipt emit --pr
+<N> --head <sha> --scope-base main`), add the roadmap + feature-map rows,
+and `relay check` PASS before `State: Complete`.
 
 ## References
 
