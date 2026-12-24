@@ -100,7 +100,7 @@ as its own commit(s) (D4); unit 03's diff then reads clean on top.
 | Surface or consumer | Wiring this unit delivers | Status |
 |---------------------|--------------------------|--------|
 | pi-roam providers page → `refreshModels` method | implements the contract member (contract.d.ts:296): runs the live merge, stamps `refreshed {at}`, snapshot-fallback on failure | planned — P3 |
-| pi-roam providers page → `modelsRefreshedAt` member | replaces `constant(NO_REFRESH)` (server.ts:125) with the refresh state | planned — P3 |
+| pi-roam providers page → `modelsRefreshedAt` member | replaces `constant(NO_REFRESH)` (server.ts:125) with the refresh state | done — P3 |
 | Settings surface "models refreshed at" row | repo-side web-facet row reading the member (D5) | planned — P4 |
 | pi-ai completions route → `prompt_cache_key` | catalog declares `promptCacheKeyMode:"enabled"` on the trio, notes port pi-nan-provider's 2026-12-22 measurement (S1/S2a) | planned — P2 |
 | pi-ai tool replay (`transcriptTools "additions"`) | catalog declares both mid-convo flags true on the three #58-bis-measured ids (S2/S2a) | planned — P2 |
@@ -263,7 +263,7 @@ One row per Engineering claim (closed column order: `id | claim | source | prove
 | O2 | AC2 | supportsMidConvoToolAdditions declared exactly on the 3 measured ids; v4-pro's false pin untouched | P2 | P2 | execute-phase | `bun test test/catalog-prompt-cache.test.ts` exits 0 | catalog test asserting the exact 3-id set + twins absent | verified |
 | O3 | AC4 | refreshModels runs the merge and stamps `refreshed {at}`; failure keeps `never` | P3 | P3 | execute-phase | `bun test test/server.test.ts` exits 0 | server test run-and-stamp + fallback case | planned |
 | O4 | AC5 | Settings carries the refreshed-at row | P4 | P4 | execute-phase | `bun test test/web-settings.test.tsx` exits 0 | page test rendering the row | planned |
-| O5 | AC6 | refreshUnsupported message and NO_REFRESH constant have no remaining consumers | P3 | P3 | execute-phase | `rg -c refreshUnsupported src/ server.ts` counts 0 outside definitions; `rg -c NO_REFRESH server.ts src/` likewise | sweep output in the unit doc's Log | planned |
+| O5 | AC6 | refreshUnsupported message and NO_REFRESH constant have no remaining consumers | P3 | P3 | execute-phase | `rg -c refreshUnsupported src/ server.ts` counts 0 outside definitions; `rg -c NO_REFRESH server.ts src/` likewise | sweep output in the unit doc's Log | verified |
 | O6 | AC7 | gate green at unit head; changeset fragment covers the released surfaces | P5 | P5 | execute-phase | `bun run check && bun run test` exits 0 | Evidence rows + the fragment file present | planned |
 | O7 | S7 | no request-payload change beyond the config-declared fields | P2 | P2 | execute-phase | `bun test test/sanitizer-cache.test.ts` exits 0 (sanitizer untouched) | test run in Evidence | verified |
 
@@ -324,9 +324,29 @@ relay-next: create .agentic-workflow/relays/3-pi-111-parity/ (charter → docs/f
   pin untouched, overrides ≡ snapshot). Sanitizer untouched (no
   `prompt_cache_key` strip exists, PE-002). O1/O2/O7 verified. Next: P3.
 
+- **E3** — 2026-12-24, P3 server work: `bun run test:unit` · exit 0 · 35 pass /
+  1 skip / 0 fail (the two new cases in `test/server.test.ts` land beside
+  the kit's refresh case, which now sees a live catalog through the suite's
+  own `/v1/models` fetch stand-in); `bun run check` exit 0; `bun scripts/local-gate.ts`
+  verdict pass, 2/2 steps (check + test; page 10 pass).
+- **E4** — 2026-12-24, `rg -c 'refreshUnsupported|NO_REFRESH' src/ server.ts
+  messages.ts test/` · exit 1 (no matches) — the message and the constant are
+  retired with the refresh wiring (replace-implies-delete, O5/AC6).
+- **P3** — 2026-12-24, the kind's `refreshModels` runs the live merge:
+  `src/server/models-refresh.ts` reads the stored key (`withSecret`, bytes
+  zeroed), `listLiveModels({baseUrl, apiKey})` → `setLiveCapabilities`, stamps
+  `gtrabanco.nan.refresh` (`{ at }`) on a 200 merge and refuses with
+  `refreshFailed` on a failure (overlay dropped via `resetLiveCapabilities`,
+  stamp left where the last merge put it). `modelsRefreshedAt` derives from
+  the stamp and the credential: `none` without a key, `never` until a merge
+  lands, `refreshed { at }` after; `NO_REFRESH` and `refreshUnsupported` are
+  gone. Tests: run-and-stamp with a plausible timestamp, failure keeps the
+  last stamp and drops the overlay, `never` for a signed-in provider that
+  never merged (O3/O5 verified). Commit `51023ce`. Next: P4.
+
 ## Next
 
-P3 — `refreshModels` / `modelsRefreshedAt` wiring in the server facet.
+P4 — the Settings "models refreshed at" row (web facet) with page tests.
 
 ## References
 
