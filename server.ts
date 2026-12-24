@@ -96,7 +96,10 @@ export default defineFacet((host: FacetHost<PiRoamPrincipal>, self: FacetSelf) =
 				authHeader: constant(false),
 				baseUrl: connection.value,
 				setConnection: async (
-					patch: { baseUrl?: string | null; api?: "openai-completions" | "openai-responses" | null },
+					patch: {
+						baseUrl?: string | null;
+						api?: "openai-completions" | "openai-responses" | null;
+					},
 					ctx: Ctx<PiRoamPrincipal>,
 				) => {
 					if (patch.baseUrl != null && !patch.baseUrl.startsWith("https://")) {
@@ -111,16 +114,13 @@ export default defineFacet((host: FacetHost<PiRoamPrincipal>, self: FacetSelf) =
 					return null;
 				},
 				// The interface's members over every held model provider.
-				info: self.derive(
-					[signedIn],
-					([signed]): ModelProviderInfo => ({
-						providerType: PROVIDER_TYPE,
-						providerName: PROVIDER_NAME,
-						method: "api_key",
-						status: signed ? "signedIn" : "signInAgain",
-						catalog: LISTED,
-					}),
-				),
+				info: self.derive([signedIn], ([signed]): ModelProviderInfo => ({
+					providerType: PROVIDER_TYPE,
+					providerName: PROVIDER_NAME,
+					method: "api_key",
+					status: signed ? "signedIn" : "signInAgain",
+					catalog: LISTED,
+				})),
 				models: MODEL_LIST,
 				modelsRefreshedAt: constant(NO_REFRESH),
 				promptCache: promptCache.value,
@@ -128,7 +128,12 @@ export default defineFacet((host: FacetHost<PiRoamPrincipal>, self: FacetSelf) =
 				signInAgain: async ({ attempt }: { attempt: AttemptId }, ctx: Ctx<PiRoamPrincipal>) => {
 					const token = await adoptCredential(thing, caller, attempt, ctx);
 					await credential.update(
-						(current) => ({ ...current, token, person: personOf(caller), signedInAt: epochNow() }),
+						(current) => ({
+							...current,
+							token,
+							person: personOf(caller),
+							signedInAt: epochNow(),
+						}),
 						ctx,
 					);
 					return null;

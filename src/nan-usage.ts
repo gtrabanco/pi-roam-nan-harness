@@ -130,7 +130,9 @@ export async function fetchUsageReport(options: {
 			const retryAfter = Number(response.headers.get("retry-after"));
 			let detail: string | undefined;
 			try {
-				const body = (await response.json()) as { error?: { message?: string } };
+				const body = (await response.json()) as {
+					error?: { message?: string };
+				};
 				detail = body?.error?.message;
 			} catch {
 				// Not a JSON body: the status alone is enough.
@@ -146,11 +148,17 @@ export async function fetchUsageReport(options: {
 		}
 		const report = (await response.json()) as UsageReport;
 		if (!report || typeof report !== "object" || !report.totals) {
-			return { ok: false, error: { detail: "unexpected payload from /v1/usage (no totals)" } };
+			return {
+				ok: false,
+				error: { detail: "unexpected payload from /v1/usage (no totals)" },
+			};
 		}
 		return { ok: true, report };
 	} catch (error) {
-		return { ok: false, error: { detail: error instanceof Error ? error.message : String(error) } };
+		return {
+			ok: false,
+			error: { detail: error instanceof Error ? error.message : String(error) },
+		};
 	} finally {
 		clearTimeout(timeout);
 	}

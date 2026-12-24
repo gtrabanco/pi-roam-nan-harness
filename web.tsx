@@ -84,7 +84,11 @@ export default defineFacet((_host, self) => {
 	});
 	// The composer row's NaN usage chip: the picker over the providers' snapshots — its Refresh and its pin run
 	// through the page's own holds, so the figures never cost a token (the agent only reads them when asked).
-	composerPart(self, { slot: "below", part: nanProviderPlugin.id("usage-chip"), component: UsageChip });
+	composerPart(self, {
+		slot: "below",
+		part: nanProviderPlugin.id("usage-chip"),
+		component: UsageChip,
+	});
 	self.contribute(Translations, messages.translations);
 });
 
@@ -99,7 +103,11 @@ export function NanMake(props: MakeProps<InputOf<typeof NanModels>>) {
 		const url = address.trim();
 		if (!/^https:\/\//.test(url)) return { kind: "missing", line: t("badUrl") };
 		if (done === undefined) return { kind: "missing", line: t("keyNeeded") };
-		return { kind: "ready", input: { baseUrl: url, attempt: done }, name: t("providerName") };
+		return {
+			kind: "ready",
+			input: { baseUrl: url, attempt: done },
+			name: t("providerName"),
+		};
 	}, [address, done, t]);
 	return (
 		<div data-nan-make={blocked ? "blocked" : ""} inert={blocked}>

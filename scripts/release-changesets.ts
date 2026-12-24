@@ -148,7 +148,11 @@ export function decideVersion(current: string, options: DecideOptions): VersionD
 		if (compareSemver(options.piAlign, current) <= 0) {
 			throw new Error(`--pi-align ${options.piAlign} must exceed the current ${current} (never go backwards)`);
 		}
-		return { version: options.piAlign, mode: "pi-align", piVersion: options.piAlign };
+		return {
+			version: options.piAlign,
+			mode: "pi-align",
+			piVersion: options.piAlign,
+		};
 	}
 
 	if (options.breaking) {
@@ -237,7 +241,9 @@ export function stampChangelogAndPackage(
 	// `plugin.json` carries the same version for the Pi Roam plugin manifest.
 	const pluginPath = join(root, "plugin.json");
 	try {
-		const plugin = JSON.parse(readFileSync(pluginPath, "utf8")) as { version?: string };
+		const plugin = JSON.parse(readFileSync(pluginPath, "utf8")) as {
+			version?: string;
+		};
 		if (typeof plugin.version === "string") {
 			plugin.version = version;
 			writeFileSync(pluginPath, `${JSON.stringify(plugin, null, "\t")}\n`);

@@ -38,7 +38,12 @@ export interface ManualModelOverride {
 	/** pi-representable input modalities. */
 	input?: ("text" | "image")[];
 	/** Per-token cost (USD/Mtok; NaN is membership-quota based, so 0 unless confirmed otherwise). */
-	cost?: { input: number; output: number; cacheRead: number; cacheWrite: number };
+	cost?: {
+		input: number;
+		output: number;
+		cacheRead: number;
+		cacheWrite: number;
+	};
 	/** Context window (tokens). */
 	contextWindow?: number;
 	/** Max output tokens. */
@@ -333,7 +338,12 @@ const LARGER_MODELS: Record<string, ManualModelOverride> = {
 		contextWindow: 1_000_000,
 		maxTokens: 64_000,
 		reasoningEffortValues: [...FULL_EFFORT_LADDER],
-		thinkingLevelMap: { off: "none", minimal: "low", xhigh: "xhigh", max: "max" },
+		thinkingLevelMap: {
+			off: "none",
+			minimal: "low",
+			xhigh: "xhigh",
+			max: "max",
+		},
 		midConvoSystemMessages: true,
 		note:
 			"Hy4, Tencent's Hunyuan 4, documented in https://nan.builders/docs/models (checked 2026-11-17; models.dev provider nan lists it since 2026-11-10)." +
@@ -364,7 +374,12 @@ const QWEN4_35B_A3B: ManualModelOverride = {
 	contextWindow: 262_144,
 	maxTokens: 65_536,
 	reasoningEffortValues: [...FULL_EFFORT_LADDER],
-	thinkingLevelMap: { off: "none", minimal: "none", xhigh: "xhigh", max: "max" },
+	thinkingLevelMap: {
+		off: "none",
+		minimal: "none",
+		xhigh: "xhigh",
+		max: "max",
+	},
 	note:
 		"Qwen4 35B A3B (the Qwen 4 small MoE: 35B total, 3B active per token), documented in https://nan.builders/docs/models#qwen4-35b-a3b (checked 2026-12-04) and listed by the live GET https://api.nan.builders/v1/models (checked 2026-12-04); models.dev provider nan does not list it, so it enters as a manual-only entry. " +
 		"contextWindow 262,144: the card's Context row says '262K tokens' and its modalities row repeats '262K token context'; the third-party models.dev row nano-gpt qwen/qwen4-35b-a3b reports 262,144 for the same open-weight model, while the vercel/kilo rows claiming 1M describe other deployments and are not used. " +
@@ -425,7 +440,12 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 		contextWindow: 1_048_576,
 		maxTokens: 131_072,
 		reasoningEffortValues: ["low", "high", "max"],
-		thinkingLevelMap: { off: "low", minimal: "low", xhigh: "xhigh", max: "max" },
+		thinkingLevelMap: {
+			off: "low",
+			minimal: "low",
+			xhigh: "xhigh",
+			max: "max",
+		},
 		midConvoSystemMessages: true,
 		note:
 			"GLM 5.4 (full): the newest open-weights GLM, the successor of glm5.3, for coding agents and long-horizon tasks; a NaN chat model " +
@@ -445,7 +465,12 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 		contextWindow: 1_050_000,
 		maxTokens: 128_000,
 		reasoningEffortValues: ["none", "low", "medium", "high", "xhigh"],
-		thinkingLevelMap: { off: "none", minimal: "low", xhigh: "xhigh", max: "xhigh" },
+		thinkingLevelMap: {
+			off: "none",
+			minimal: "low",
+			xhigh: "xhigh",
+			max: "xhigh",
+		},
 		midConvoSystemMessages: true,
 		toolsRequireEffortNone: true,
 		note:
@@ -469,7 +494,12 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 		contextWindow: 1_050_000,
 		maxTokens: 128_000,
 		reasoningEffortValues: ["low", "medium", "high", "xhigh"],
-		thinkingLevelMap: { off: "low", minimal: "low", xhigh: "xhigh", max: "xhigh" },
+		thinkingLevelMap: {
+			off: "low",
+			minimal: "low",
+			xhigh: "xhigh",
+			max: "xhigh",
+		},
 		midConvoSystemMessages: true,
 		toolsNeverOnChat: true,
 		note:
@@ -493,7 +523,12 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 		contextWindow: 1_050_000,
 		maxTokens: 128_000,
 		reasoningEffortValues: ["low", "medium", "high", "xhigh"],
-		thinkingLevelMap: { off: "low", minimal: "low", xhigh: "xhigh", max: "xhigh" },
+		thinkingLevelMap: {
+			off: "low",
+			minimal: "low",
+			xhigh: "xhigh",
+			max: "xhigh",
+		},
 		midConvoSystemMessages: true,
 		toolsNeverOnChat: true,
 		note:
@@ -781,7 +816,12 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 		contextWindow: 1_048_576,
 		maxTokens: 131_072,
 		reasoningEffortValues: ["none", ...STEERING_EFFORT_LADDER],
-		thinkingLevelMap: { off: "minimal", minimal: "low", xhigh: "xhigh", max: "max" },
+		thinkingLevelMap: {
+			off: "minimal",
+			minimal: "low",
+			xhigh: "xhigh",
+			max: "max",
+		},
 		note:
 			"contextWindow 1,048,576 ('1M token context') and maxTokens 131,072: the docs state that an output budget above this model's maximum is lowered to 131072, so 131,072 is its documented ceiling (https://nan.builders/docs/models, checked 2026-11-17); models.dev lists the rounded 1,000,000 window. " +
 			"reasoningEffortValues none..max: the card's ladder is minimal..max and the live GET https://api.nan.builders/v1/models (checked 2026-12-11) publishes the full acceptance list including `none`, which is what pi should be able to select; `none` is accepted and applied as `minimal` (probed 2026-12-11: HTTP 200, 3 reasoning tokens, against `minimal`'s 0 on the same tiny prompt), so the catalog declares every level the gateway accepts while the map below keeps the applied value. " +
@@ -794,7 +834,12 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 		contextWindow: 1_048_576,
 		maxTokens: 131_072,
 		reasoningEffortValues: [...FULL_EFFORT_LADDER],
-		thinkingLevelMap: { off: "none", minimal: "low", xhigh: "xhigh", max: "max" },
+		thinkingLevelMap: {
+			off: "none",
+			minimal: "low",
+			xhigh: "xhigh",
+			max: "max",
+		},
 		note:
 			"reasoningEffortValues none..max: the 2026-10-14 card said 'none turns it off · low to max' with 'minimal applied as low and xhigh as max', and the live GET https://api.nan.builders/v1/models (checked 2026-12-11) publishes the full acceptance list — none, minimal, low, medium, high, xhigh, max — so the catalog declares every level the gateway accepts and lets the map below record what each one is applied as. " +
 			"contextWindow 1,048,576, not the endpoint's 1,050,000: the wire advertises that window but does not enforce it — four boundary probes on 2026-12-11 (issue #73, second comment) all answered HTTP 200 with `prompt_tokens: 1,048,570` and a truncated tail, so the gateway clamps input at 2^20 = 1,048,576. The measurement wins over the endpoint for this one cell, and src/fetch-models.ts carries the same number as MEASURED_PINS so the runtime cannot serve the advertised figure. " +
@@ -807,7 +852,12 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 		contextWindow: 262_144,
 		maxTokens: 65_536,
 		reasoningEffortValues: [...FULL_EFFORT_LADDER],
-		thinkingLevelMap: { off: "none", minimal: "none", xhigh: "xhigh", max: "max" },
+		thinkingLevelMap: {
+			off: "none",
+			minimal: "none",
+			xhigh: "xhigh",
+			max: "max",
+		},
 		note:
 			'thinkingLevelMap { off: "none", minimal: "none" } (issue #16): NaN docs state that with no reasoning_effort parameter every model uses its own default and that default is reasoning ON for qwen3.6 (16,384-token budget), while `none` and `minimal` skip the reasoning phase entirely (https://nan.builders/docs/models#controlling-reasoning, checked 2026-11-17; the contract row repeats it: \'minimal turns it off too\'). pi maps reasoning:"off" to reasoningEffort:undefined, so without this map `thinking: off` sent no parameter and the model reasoned anyway; the map sends reasoning_effort:"none" and actually disables reasoning. The `minimal` entry carries \'minimal turns it off too\' into the map pi reads for every level (issue #99 advisory A1\'s resolution rule), so a `minimal` request reaches the gateway as `none` — the same skip — instead of the literal alias. ' +
 			"reasoningEffortValues: the contract table documents the whole ladder (low 2,048, medium 8,192, high 16,384, xhigh and max 32,768 reasoning tokens on Chat Completions).",
@@ -819,7 +869,12 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 		contextWindow: 262_144,
 		maxTokens: 32_768,
 		reasoningEffortValues: [...FULL_EFFORT_LADDER],
-		thinkingLevelMap: { off: "none", minimal: "none", xhigh: "xhigh", max: "max" },
+		thinkingLevelMap: {
+			off: "none",
+			minimal: "none",
+			xhigh: "xhigh",
+			max: "max",
+		},
 		note:
 			'thinkingLevelMap { off: "none", minimal: "none" } (issue #16): NaN docs state that with no reasoning_effort parameter gemma4 defaults to reasoning ON (16,384-token budget), while `none`/`minimal` skip reasoning entirely (https://nan.builders/docs/models#controlling-reasoning, checked 2026-11-17; the contract row repeats it: \'minimal turns it off too\'). pi maps reasoning:"off" to reasoningEffort:undefined, so without this map `thinking: off` sent no parameter and the model reasoned anyway; the map sends reasoning_effort:"none" and actually disables reasoning. The `minimal` entry carries \'minimal turns it off too\' into the map pi reads for every level (issue #99 advisory A1\'s resolution rule), so a `minimal` request reaches the gateway as `none` — the same skip — instead of the literal alias. ' +
 			"reasoningEffortValues: the contract table documents the whole ladder (low 2,048, medium 8,192, high 16,384, xhigh and max 32,768 reasoning tokens on Chat Completions).",

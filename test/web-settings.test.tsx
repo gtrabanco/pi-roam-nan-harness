@@ -16,7 +16,14 @@ import type { TextItem, ToolCall } from "@earendil-works/pi-roam/v1/web/transcri
 import { waitFor } from "@testing-library/dom";
 import { NanModels, type UsageSnapshot } from "../contract.ts";
 import { messages } from "../messages.ts";
-import { NanUsageSection, UsageChip, UsageCommandSource, UsageToolResult, WidgetShown } from "../src/web/usage.tsx";
+import {
+	NanUsageSection,
+	UsageChip,
+	UsageCommandSource,
+	UsageToolResult,
+	UsageWidget,
+	WidgetShown,
+} from "../src/web/usage.tsx";
 import nanWeb, { NanMake, NanSettings } from "../web.tsx";
 
 const pi = ids.workspace("pi");
@@ -29,18 +36,89 @@ const SNAPSHOT: UsageSnapshot = {
 	status: "ok",
 	at: 1766400000000 as unknown as UsageSnapshot["at"],
 	days: 30,
-	totals: { promptTokens: 1200, cachedTokens: 200, completionTokens: 300, apiRequests: 5, credits: 0 },
-	credits: { allowance: 100, used: 7, remaining: 93, packCredits: 0, frozen: false },
+	totals: {
+		promptTokens: 1200,
+		cachedTokens: 200,
+		completionTokens: 300,
+		apiRequests: 5,
+		credits: 0,
+	},
+	credits: {
+		allowance: 100,
+		used: 7,
+		remaining: 93,
+		packCredits: 0,
+		frozen: false,
+	},
 };
 
 /** A part's route: none (a Settings face takes no route piece). */
-const NO_ROUTE = { value: undefined, inner: [], go: () => {}, replace: () => {} };
+const NO_ROUTE = {
+	value: undefined,
+	inner: [],
+	go: () => {},
+	replace: () => {},
+};
 
 let page: PageStandIns;
 /** Whether the stand-in's refresh read refuses (as a failed endpoint read would). */
 let refusing = false;
 /** The snapshot the stand-in serves, watched like the server's own. */
 let snapshot: ReturnType<typeof standInValue<UsageSnapshot>>;
+
+/** A snapshot with the period's calendar and limits (one read's richer answer).*/
+const RICH: UsageSnapshot = {
+	...SNAPSHOT,
+	credits: {
+		allowance: 14000,
+		used: 11343.8,
+		remaining: 2656.2,
+		packCredits: 0,
+		frozen: false,
+		periodStart: "2026-12-02",
+		periodEnd: "2027-01-02",
+		modelLimits: [
+			{
+				model: "deepseek-v4-flash",
+				usedCredits: 5781,
+				limitCredits: 10000,
+				limitReached: false,
+			},
+			{
+				model: "glm5.3",
+				usedCredits: 20.4,
+				limitCredits: 20,
+				limitReached: true,
+			},
+		],
+	},
+	byDay: [
+		{
+			date: "2026-12-20",
+			credits: 376.3,
+			promptTokens: 1000,
+			cachedTokens: 900,
+			completionTokens: 100,
+			apiRequests: 10,
+		},
+		{
+			date: "2026-12-21",
+			credits: 0,
+			promptTokens: 1000,
+			cachedTokens: 0,
+			completionTokens: 0,
+			apiRequests: 1,
+		},
+		{
+			date: "2026-12-22",
+			credits: 88.4,
+			promptTokens: 2000,
+			cachedTokens: 500,
+			completionTokens: 400,
+			apiRequests: 20,
+		},
+	],
+};
 
 // One page for every case: building the facet (and the things built-in the row
 // tokens come from) is the slow part, seconds in the first case only.
@@ -53,7 +131,12 @@ before(async () => {
 				kind: ids.kind("pi.things.pi"),
 				name: "Root",
 				things: [
-					{ thing: provider, kind: NanModels.name, name: "NaN", ticks: ["read", "manage", "refresh", "widget"] },
+					{
+						thing: provider,
+						kind: NanModels.name,
+						name: "NaN",
+						ticks: ["read", "manage", "refresh", "widget"],
+					},
 				],
 			},
 			serve: [
@@ -72,8 +155,14 @@ before(async () => {
 						details: "",
 					} as never).watch(self),
 					models: standInValue({ rows: [], moreAfter: null } as never).watch(self),
-					modelsRefreshedAt: standInValue({ kind: "refreshed", at: 1766400000000 } as never).watch(self),
-					promptCache: standInValue({ retention: "short", warm: false } as never).watch(self),
+					modelsRefreshedAt: standInValue({
+						kind: "refreshed",
+						at: 1766400000000,
+					} as never).watch(self),
+					promptCache: standInValue({
+						retention: "short",
+						warm: false,
+					} as never).watch(self),
 					// A stand-in implements every contract member, the interface's
 					// methods included; these the faces under test never call.
 					setConnection: async () => null,
@@ -82,12 +171,21 @@ before(async () => {
 					signInAgain: async () => null,
 					refreshModels: async () => null,
 					setPromptCache: async () => ({ retention: "short", warm: false }),
-					authorize: async () => ({ auth: { apiKey: "sk-test-nan", baseUrl: "https://api.nan.builders/v1" } }),
+					authorize: async () => ({
+						auth: {
+							apiKey: "sk-test-nan",
+							baseUrl: "https://api.nan.builders/v1",
+						},
+					}),
 					usage: snapshot.watch(self),
 					refreshUsage: async ({ days }: { days?: number }) => {
 						if (refusing) {
 							throw invalid("args", "nan: the read failed", {
-								message: { namespace: "gtrabanco.nan", key: "usageFailed", params: [] },
+								message: {
+									namespace: "gtrabanco.nan",
+									key: "usageFailed",
+									params: [],
+								},
 							});
 						}
 						return { ...snapshot.value, days: days ?? SNAPSHOT.days };
@@ -190,6 +288,15 @@ it("hides the pin switch while the widget tick is off, and draws it back when it
 	assert.deepEqual(page.errors, []);
 });
 
+it("draws the billing calendar and the model limits from a rich snapshot", async () => {
+	page.render(<UsageWidget raw={RICH} />);
+	await waitFor(() => assert.ok(document.querySelector("[data-nan-usage-calendar]"), "the calendar"));
+	assert.ok(document.querySelector("[data-nan-usage-limits]"), "the limit rows");
+	assert.ok(document.querySelector("[data-nan-usage-limits] [data-limit-model=deepseek-v4-flash]"), "a limit row");
+	assert.ok(page.screen.getByText(t("usageLimitReached")), "the reached limit said");
+	assert.deepEqual(page.errors, []);
+});
+
 it("draws the usage tool's card from the snapshot its call kept", async () => {
 	page.render(<UsageToolResult call={usageCall(SNAPSHOT)} />);
 	await waitFor(() => assert.ok(document.querySelector("[data-nan-usage]"), "the styled card in the transcript"));
@@ -214,7 +321,11 @@ it("offers `/nan-usage` in the composer's `/` list, inserting the command", asyn
 	page.render(<Source query="nan" />);
 	await waitFor(() => assert.equal(items.length, 1, "one command for a matching query"));
 	assert.deepEqual(
-		items.map((item) => ({ key: item.key, label: item.label, insert: item.insert })),
+		items.map((item) => ({
+			key: item.key,
+			label: item.label,
+			insert: item.insert,
+		})),
 		[{ key: "nan-usage", label: "nan-usage", insert: "/nan-usage " }],
 	);
 	page.render(<Source query="zzz" />);

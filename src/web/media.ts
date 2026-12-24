@@ -58,7 +58,11 @@ export function mediaIn(markdown: string): readonly LocalMedia[] {
 		if (kind === undefined || NONLOCAL.test(path) || hasControl(path)) return;
 		if (token.type === "codespan" && /\s/.test(path) && !path.startsWith("/")) return;
 		if (!found.has(path) || token.type === "image") {
-			found.set(path, { kind, path, alt: token.type === "image" ? token.text : "" });
+			found.set(path, {
+				kind,
+				path,
+				alt: token.type === "image" ? token.text : "",
+			});
 		}
 	});
 	return [...found.values()];

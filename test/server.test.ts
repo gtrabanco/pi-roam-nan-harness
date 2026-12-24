@@ -44,7 +44,10 @@ async function builtInsRoot(): Promise<string> {
 	await mkdir(root, { recursive: true });
 	const from = join(ROOT, "node_modules", "@earendil-works", "pi-roam", "plugins");
 	for (const name of await readdir(from)) {
-		await cp(join(from, name), join(root, name), { recursive: true, dereference: true }).catch(() => undefined);
+		await cp(join(from, name), join(root, name), {
+			recursive: true,
+			dereference: true,
+		}).catch(() => undefined);
 	}
 	return root;
 }
@@ -98,7 +101,13 @@ async function world(): Promise<{
 			context,
 		),
 	);
-	return { server, things, maker, provider: made as ProviderId, session } as never;
+	return {
+		server,
+		things,
+		maker,
+		provider: made as ProviderId,
+		session,
+	} as never;
 }
 
 modelProviderCases(NanModels.name, async (t) => {

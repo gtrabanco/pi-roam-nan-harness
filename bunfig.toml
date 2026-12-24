@@ -1,0 +1,14 @@
+# Bun's own configuration (`bun test`, `bun run`): the polyfills Bun's runtime lacks so pi-roam's code runs,
+# loaded before the test files (`[test] preload`). Node needs none of them: it loads nothing from here.
+[test]
+preload = ["./test/locks-polyfill.ts"]
+
+[lint]
+# Vendor store of the agentic-workflow scaffold (hook shims + scanner) is workflow-owned,
+# not project code: it carries its own tests and must not fail this repo's gate.
+ignorePatterns = [".agentic-workflow/", "dist/", ".pi/"]
+
+[fmt]
+useTabs = true
+printWidth = 120
+tabWidth = 3

@@ -33,11 +33,23 @@ function claudePayload(): Record<string, unknown> {
 		messages: [
 			{
 				role: "system",
-				content: [{ type: "text", text: "sys", cache_control: { type: "ephemeral", ttl: "1h" } }],
+				content: [
+					{
+						type: "text",
+						text: "sys",
+						cache_control: { type: "ephemeral", ttl: "1h" },
+					},
+				],
 			},
 			{
 				role: "user",
-				content: [{ type: "text", text: "hi", cache_control: { type: "ephemeral", ttl: "1h" } }],
+				content: [
+					{
+						type: "text",
+						text: "hi",
+						cache_control: { type: "ephemeral", ttl: "1h" },
+					},
+				],
 			},
 			{
 				role: "assistant",
@@ -50,7 +62,13 @@ function claudePayload(): Record<string, unknown> {
 				],
 			},
 		],
-		tools: [{ type: "function", function: { name: "f" }, cache_control: { type: "ephemeral", ttl: "1h" } }],
+		tools: [
+			{
+				type: "function",
+				function: { name: "f" },
+				cache_control: { type: "ephemeral", ttl: "1h" },
+			},
+		],
 		prompt_cache_retention: "24h",
 	};
 }
@@ -61,11 +79,23 @@ test("cache_control survives on text parts when the model declares the anthropic
 		preservePromptCacheRetention: true,
 	}) as OutPayload;
 	assert.deepEqual(out.messages[0].content, [
-		{ type: "text", text: "sys", cache_control: { type: "ephemeral", ttl: "1h" } },
+		{
+			type: "text",
+			text: "sys",
+			cache_control: { type: "ephemeral", ttl: "1h" },
+		},
 	]);
-	assert.deepEqual((out.messages[1].content as OutPart[])[0].cache_control, { type: "ephemeral", ttl: "1h" });
-	assert.deepEqual((out.messages[2].content as OutPart[])[0].cache_control, { type: "ephemeral" });
-	assert.deepEqual(out.tools?.[0].cache_control, { type: "ephemeral", ttl: "1h" });
+	assert.deepEqual((out.messages[1].content as OutPart[])[0].cache_control, {
+		type: "ephemeral",
+		ttl: "1h",
+	});
+	assert.deepEqual((out.messages[2].content as OutPart[])[0].cache_control, {
+		type: "ephemeral",
+	});
+	assert.deepEqual(out.tools?.[0].cache_control, {
+		type: "ephemeral",
+		ttl: "1h",
+	});
 	assert.equal(out.prompt_cache_retention, "24h");
 });
 
@@ -86,10 +116,18 @@ test("a model without the declared format loses cache_control and prompt_cache_r
 });
 
 test("prompt_cache_retention follows the long-cache opt-in, not the format opt-in", () => {
-	const payload = { model: "m", messages: [{ role: "user", content: "hi" }], prompt_cache_retention: "24h" };
-	const kept = sanitizeOpenAICompatPayload(payload, { preservePromptCacheRetention: true }) as OutPayload;
+	const payload = {
+		model: "m",
+		messages: [{ role: "user", content: "hi" }],
+		prompt_cache_retention: "24h",
+	};
+	const kept = sanitizeOpenAICompatPayload(payload, {
+		preservePromptCacheRetention: true,
+	}) as OutPayload;
 	assert.equal(kept.prompt_cache_retention, "24h");
-	const dropped = sanitizeOpenAICompatPayload(payload, { preserveCacheControl: true }) as OutPayload;
+	const dropped = sanitizeOpenAICompatPayload(payload, {
+		preserveCacheControl: true,
+	}) as OutPayload;
 	assert.equal(dropped.prompt_cache_retention, undefined);
 });
 
@@ -107,9 +145,15 @@ test("cache_control does not leak onto an unknown part type and non-object value
 			},
 		],
 	};
-	const out = sanitizeOpenAICompatPayload(payload, { preserveCacheControl: true }) as OutPayload;
+	const out = sanitizeOpenAICompatPayload(payload, {
+		preserveCacheControl: true,
+	}) as OutPayload;
 	const content = out.messages[0].content as OutPart[];
 	assert.equal(content.length, 2);
-	assert.deepEqual(content[0], { type: "text", text: "kept", cache_control: { type: "ephemeral" } });
+	assert.deepEqual(content[0], {
+		type: "text",
+		text: "kept",
+		cache_control: { type: "ephemeral" },
+	});
 	assert.equal("cache_control" in content[1], false);
 });

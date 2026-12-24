@@ -9,14 +9,20 @@
 		"node": ">=26.15.1"
 	},
 	"scripts": {
-		"format": "biome check --write .",
-		"check": "tsc -p . && biome check --error-on-warnings . && pi-roam plugin check .",
-		"test": "npm run test:unit && npm run test:page",
-		"test:unit": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\"",
-		"test:page": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/page --test --test-timeout=120000 --test-force-exit \"test/*.test.tsx\"",
+		"format": "bun fmt --write .",
+		"lint": "bun lint --max-warnings 0 .",
+		"build": "bun build --target=bun --outdir=dist --entry plugin.ts server.ts worker.ts web.tsx contract.ts",
+		"check": "bun run typecheck && bun run lint && pi-roam plugin check .",
+		"typecheck": "bunx tsc -p .",
+		"test": "bun run test:unit && bun run test:page",
+		"test:unit": "bun test --timeout 60000 ./test/*.test.ts",
+		"test:page": "bun test --timeout 60000 ./test/*.test.tsx",
+		"test:node": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=60000 'test/*.test.ts' && node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/page --test --test-timeout=60000 --test-force-exit 'test/*.test.tsx'",
 		"probe-prompt-cache": "bun scripts/probe-prompt-cache.ts",
 		"changeset": "bun scripts/add-changeset.ts",
-		"release": "bun scripts/release.ts"
+		"release": "bun scripts/release.ts",
+		"postinstall": "bun scripts/patch-bun-compat.ts",
+		"patch:bun-compat": "bun scripts/patch-bun-compat.ts"
 	},
 	"license": "MIT",
 	"devDependencies": {

@@ -12,7 +12,10 @@ import { SessionMedia } from "./answer-foot.tsx";
 import { UsageToolResult } from "./usage.tsx";
 
 /** The NaN tools' cards, by the installed name the transcript keys them by. */
-export const NAN_TOOL_CARDS: readonly { readonly tool: string; readonly card: ToolCard }[] = [
+export const NAN_TOOL_CARDS: readonly {
+	readonly tool: string;
+	readonly card: ToolCard;
+}[] = [
 	{ tool: agentTool(NanModels.name, "speak"), card: speakCard() },
 	{ tool: agentTool(NanModels.name, "transcribe"), card: transcribeCard() },
 	{ tool: agentTool(NanModels.name, "usage"), card: usageCard() },
@@ -23,7 +26,10 @@ function speakCard(): ToolCard {
 	return {
 		describe: () => words("cardSpoke"),
 		running: () => words("cardSpeaking"),
-		summary: (count, place) => ({ message: messages.message("cardSpokeTimes", count, place), count }),
+		summary: (count, place) => ({
+			message: messages.message("cardSpokeTimes", count, place),
+			count,
+		}),
 		hasResult: (call) => call.status === "done",
 		result: ({ call }) => <Spoken call={call} />,
 	};
@@ -34,7 +40,10 @@ function transcribeCard(): ToolCard {
 	return {
 		describe: () => words("cardTranscribed"),
 		running: () => words("cardTranscribing"),
-		summary: (count, place) => ({ message: messages.message("cardTranscribedTimes", count, place), count }),
+		summary: (count, place) => ({
+			message: messages.message("cardTranscribedTimes", count, place),
+			count,
+		}),
 		hasResult: (call) => call.status === "done",
 		result: ({ call }) => <Transcribed call={call} />,
 	};
@@ -45,7 +54,10 @@ function usageCard(): ToolCard {
 	return {
 		describe: () => words("cardUsage"),
 		running: () => words("cardUsageRunning"),
-		summary: (count, place) => ({ message: messages.message("cardUsageTimes", count, place), count }),
+		summary: (count, place) => ({
+			message: messages.message("cardUsageTimes", count, place),
+			count,
+		}),
 		hasResult: (call) => call.status === "done",
 		result: ({ call }) => <UsageToolResult call={call} />,
 	};

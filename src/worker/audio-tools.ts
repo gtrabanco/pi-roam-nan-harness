@@ -52,7 +52,11 @@ async function readAudio(env: ExecutionEnv, path: string, context: Context): Pro
 		);
 	}
 	const name = path.includes("/") ? path.slice(path.lastIndexOf("/") + 1) : path;
-	return { path: absolute.value, name: name === "" ? "audio" : name, bytes: read.value };
+	return {
+		path: absolute.value,
+		name: name === "" ? "audio" : name,
+		bytes: read.value,
+	};
 }
 
 /** The session's folder in the machine's uploads folder (the images' writer names it so). */
@@ -92,7 +96,10 @@ const AudioBytes = bytes({ max: MAX_AUDIO_BYTES });
 
 /** `transcribe`: the text an audio file of this machine carries. */
 function transcribe(): CodeModeTool {
-	const Answer = obj({ text: described(str({ max: 500_000 }), "The transcription."), characters: str() });
+	const Answer = obj({
+		text: described(str({ max: 500_000 }), "The transcription."),
+		characters: str(),
+	});
 	return defineTool({
 		name: "transcribe",
 		description:
@@ -124,7 +131,10 @@ function transcribe(): CodeModeTool {
 				},
 				context,
 			);
-			const value: Static<typeof Answer> = { text: made.text, characters: String(made.text.length) };
+			const value: Static<typeof Answer> = {
+				text: made.text,
+				characters: String(made.text.length),
+			};
 			return answered(value);
 		},
 	});
@@ -132,7 +142,10 @@ function transcribe(): CodeModeTool {
 
 /** `speak`: the audio file a text is spoken into. */
 function speak(source: AudioSource): CodeModeTool {
-	const Answer = obj({ path: described(str({ max: 4096 }), "Where the audio was written."), mimeType: str() });
+	const Answer = obj({
+		path: described(str({ max: 4096 }), "Where the audio was written."),
+		mimeType: str(),
+	});
 	return defineTool({
 		name: "speak",
 		description:
@@ -183,7 +196,10 @@ const SUBJECT_TEXT = 800;
 function spokenSubject(_args: object, outcome: { readonly structuredOutput?: unknown } | undefined): JsonObject {
 	const answer = recordOf(outcome?.structuredOutput);
 	return typeof answer?.path === "string"
-		? { path: answer.path, ...(typeof answer.mimeType === "string" ? { mimeType: answer.mimeType } : {}) }
+		? {
+				path: answer.path,
+				...(typeof answer.mimeType === "string" ? { mimeType: answer.mimeType } : {}),
+			}
 		: {};
 }
 
@@ -191,7 +207,9 @@ function spokenSubject(_args: object, outcome: { readonly structuredOutput?: unk
 function transcriptionSubject(_args: object, outcome: { readonly structuredOutput?: unknown } | undefined): JsonObject {
 	const text = recordOf(outcome?.structuredOutput)?.text;
 	return typeof text === "string" && text !== ""
-		? { text: text.length > SUBJECT_TEXT ? `${text.slice(0, SUBJECT_TEXT - 1)}…` : text }
+		? {
+				text: text.length > SUBJECT_TEXT ? `${text.slice(0, SUBJECT_TEXT - 1)}…` : text,
+			}
 		: {};
 }
 

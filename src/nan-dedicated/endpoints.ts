@@ -26,8 +26,7 @@ export interface DedicatedEndpoint {
 }
 
 export type DedicatedEndpointsResult =
-	| { ok: true; endpoints: DedicatedEndpoint[] }
-	| { ok: false; status?: number; detail?: string };
+	{ ok: true; endpoints: DedicatedEndpoint[] } | { ok: false; status?: number; detail?: string };
 
 export interface FetchDedicatedEndpointsOptions {
 	apiKey: string;

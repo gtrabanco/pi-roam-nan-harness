@@ -110,7 +110,10 @@ const SCOPED_MODELS = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5
  */
 function legRequest(model: string, name: LegName, nonce: string): Record<string, unknown> {
 	const warmPrefix = `You are a probe [${name}:${nonce}]. ${FILLER}`;
-	const systemPart: Record<string, unknown> = { type: "text", text: warmPrefix };
+	const systemPart: Record<string, unknown> = {
+		type: "text",
+		text: warmPrefix,
+	};
 	if (name !== "cold")
 		systemPart.cache_control = name === "long" ? { type: "ephemeral", ttl: "1h" } : { type: "ephemeral" };
 	const payload: Record<string, unknown> = {
@@ -119,7 +122,10 @@ function legRequest(model: string, name: LegName, nonce: string): Record<string,
 		max_tokens: 8,
 		messages: [
 			{ role: "system", content: [systemPart] },
-			{ role: "user", content: [{ type: "text", text: "Reply with the single word ok." }] },
+			{
+				role: "user",
+				content: [{ type: "text", text: "Reply with the single word ok." }],
+			},
 		],
 	};
 	if (name === "long") payload.prompt_cache_retention = "24h";
@@ -144,7 +150,10 @@ async function call(
 	try {
 		const response = await fetch(`${baseUrl}/chat/completions`, {
 			method: "POST",
-			headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
+			headers: {
+				"content-type": "application/json",
+				authorization: `Bearer ${apiKey}`,
+			},
 			body: JSON.stringify(payload),
 			signal: controller.signal,
 		});
@@ -157,7 +166,11 @@ async function call(
 				error: text.slice(0, 400),
 			};
 		let body: {
-			usage?: { prompt_tokens?: number; cached_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } };
+			usage?: {
+				prompt_tokens?: number;
+				cached_tokens?: number;
+				prompt_tokens_details?: { cached_tokens?: number };
+			};
 		};
 		try {
 			body = JSON.parse(text);
@@ -171,7 +184,12 @@ async function call(
 		}
 		const usage = body.usage ?? {};
 		const cached = usage.cached_tokens ?? usage.prompt_tokens_details?.cached_tokens;
-		return { status: response.status, cachedTokens: cached, promptTokens: usage.prompt_tokens, error: undefined };
+		return {
+			status: response.status,
+			cachedTokens: cached,
+			promptTokens: usage.prompt_tokens,
+			error: undefined,
+		};
 	} catch (error) {
 		return {
 			status: 0,
@@ -229,7 +247,13 @@ async function probeModel(baseUrl: string, apiKey: string, model: string, timeou
 			? "supportsLongCacheRetention may stay true on this model."
 			: "supportsLongCacheRetention must NOT widen on this model.",
 	].join(" ");
-	return { model, baseUrl, legs: records, verdict: { shortTier, longTier }, note };
+	return {
+		model,
+		baseUrl,
+		legs: records,
+		verdict: { shortTier, longTier },
+		note,
+	};
 }
 
 async function main(): Promise<void> {
@@ -255,7 +279,11 @@ async function main(): Promise<void> {
 	const models = options.model ? [options.model] : SCOPED_MODELS;
 	const records: ModelRecord[] = [];
 	for (const model of models) records.push(await probeModel(options.baseUrl, apiKey, model, options.timeout));
-	const record = { probedAt: new Date().toISOString(), baseUrl: options.baseUrl, models: records };
+	const record = {
+		probedAt: new Date().toISOString(),
+		baseUrl: options.baseUrl,
+		models: records,
+	};
 	const body = `${JSON.stringify(record, null, 2)}\n`;
 	await writeFile(options.out, body);
 	process.stdout.write(body);

@@ -56,7 +56,11 @@ const CredentialSchema = obj({
 export type CredentialValue = Static<typeof CredentialSchema>;
 
 /** Empty until the first sign-in: nothing is secret, nothing to show. */
-const EMPTY: CredentialValue = { token: "", person: "", signedInAt: 0 as EpochMs };
+const EMPTY: CredentialValue = {
+	token: "",
+	person: "",
+	signedInAt: 0 as EpochMs,
+};
 
 /**
  * The credential value of the kind's things (`gtrabanco.nan-provider.credential`):
@@ -100,7 +104,10 @@ export async function adoptCredential(
 				throw invalid("args", "nan-provider: the sign-in's credential is an API key");
 			}
 			// Secrets holds the key's bytes; the value here keeps no key text.
-			return { value: { apiKey: record.key } satisfies JsonValue, metadata: {} };
+			return {
+				value: { apiKey: record.key } satisfies JsonValue,
+				metadata: {},
+			};
 		},
 		ctx,
 	);

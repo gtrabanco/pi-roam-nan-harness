@@ -144,7 +144,9 @@ export async function transcribeAudio(options: {
 	form.append("model", "whisper");
 	form.append(
 		"file",
-		new Blob([options.audio.buffer as ArrayBuffer], { type: "application/octet-stream" }),
+		new Blob([options.audio.buffer as ArrayBuffer], {
+			type: "application/octet-stream",
+		}),
 		options.name,
 	);
 	if (options.language !== undefined) form.append("language", options.language);
@@ -196,7 +198,9 @@ export async function speakAudio(options: {
 	try {
 		const response = await (options.fetchImpl ?? fetch)(`${resolveValidatedBaseUrl()}/audio/speech`, {
 			method: "POST",
-			headers: headers(options.apiKey, { "Content-Type": "application/json" }),
+			headers: headers(options.apiKey, {
+				"Content-Type": "application/json",
+			}),
 			body: JSON.stringify({
 				model: "kokoro",
 				input: options.text,
@@ -209,7 +213,10 @@ export async function speakAudio(options: {
 		if (!response.ok) {
 			throw new Error(`nan: the speech endpoint answered ${response.status}`);
 		}
-		return { bytes: new Uint8Array(await response.arrayBuffer()), mimeType: format };
+		return {
+			bytes: new Uint8Array(await response.arrayBuffer()),
+			mimeType: format,
+		};
 	} finally {
 		clearTimeout(timer);
 	}
