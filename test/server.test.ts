@@ -10,9 +10,9 @@ import assert from "node:assert/strict";
 import { cp, mkdir, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { BACKGROUND_CONTEXT as context, sessionOf, until } from "@earendil-works/pi-roam/v1";
+import { BACKGROUND_CONTEXT as context, type Ctx, type PiRoamPrincipal, sessionOf, until } from "@earendil-works/pi-roam/v1";
 import type { ProviderId } from "@earendil-works/pi-roam/v1/providers";
 import { FileVaultKind } from "@earendil-works/pi-roam/v1/secrets";
 import { OneThing } from "@earendil-works/pi-roam/v1/server";
@@ -44,7 +44,10 @@ async function builtInsRoot(): Promise<string> {
 	await mkdir(root, { recursive: true });
 	const from = join(ROOT, "node_modules", "@earendil-works", "pi-roam", "plugins");
 	for (const name of await readdir(from)) {
-		await cp(join(from, name), join(root, name), { recursive: true, dereference: true }).catch(() => undefined);
+		await cp(join(from, name), join(root, name), {
+			recursive: true,
+			dereference: true,
+		}).catch(() => undefined);
 	}
 	return root;
 }
@@ -98,7 +101,13 @@ async function world(): Promise<{
 			context,
 		),
 	);
-	return { server, things, maker, provider: made as ProviderId, session } as never;
+	return {
+		server,
+		things,
+		maker,
+		provider: made as ProviderId,
+		session,
+	} as never;
 }
 
 modelProviderCases(NanModels.name, async (t) => {
@@ -135,4 +144,145 @@ test("the shipped catalog lists every documented model, once, on the NaN endpoin
 		assert.equal(model.provider, "nan");
 		assert.ok(model.baseUrl.startsWith("https://"));
 	}
+});
+
+/** A 200 `/v1/models` answer: one chat row whose window the gateway publishes. */
+function liveModels(): Response {
+	return new Response(
+		JSON.stringify({
+			data: [
+				{
+					id: "deepseek-v4-flash",
+					mode: "chat",
+					display_name: "DeepSeek V4 Flash",
+					context_window: 1_000_000,
+					max_input_tokens: 900_000,
+					max_output_tokens: 393_216,
+					supports_reasoning: true,
+					supports_vision: true,
+				},
+			],
+		}),
+		{ status: 200, headers: { "content-type": "application/json" } },
+	);
+}
+
+/**
+ * Answers the gateway's `GET /v1/models` with a 200 merge for the fixture's own
+ * world: the suite runs offline, and the kind's refresh reads the gateway over
+ * the global fetch. One answer for the whole file, restored after.
+ */
+let restoreFetch: (() => void) | undefined;
+before(async () => {
+	const real = globalThis.fetch;
+	globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+		const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+		if (url.endsWith("/models")) return liveModels();
+		return real(input, init);
+	}) as typeof fetch;
+	restoreFetch = () => {
+		globalThis.fetch = real;
+	};
+});
+after(() => restoreFetch?.());
+
+/**
+ * Runs `fn` with `globalThis.fetch` answering the way `answer` says, restoring it
+ * after (the kind's refresh reads the gateway through the global fetch).
+ */
+async function withFetch<T>(
+	answer: (url: string) => Response | Promise<Response>,
+	fn: () => Promise<T>,
+): Promise<T> {
+	const before = globalThis.fetch;
+	globalThis.fetch = (async (input: string | URL | Request, _init?: RequestInit) => {
+		const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+		return answer(url);
+	}) as typeof fetch;
+	try {
+		return await fn();
+	} finally {
+		globalThis.fetch = before;
+	}
+}
+
+/** Holds `w`'s provider through the kind's contract as `principal` (the kit's own `holding`). */
+async function held<T>(
+	w: { readonly server: TestServer; readonly provider: ProviderId; readonly maker: Person; readonly session: never },
+	principal: PiRoamPrincipal,
+	fn: (ref: never, ctx: Ctx<PiRoamPrincipal>) => Promise<T>,
+): Promise<T> {
+	return w.server.host.root(
+		async (ctx) => {
+			const ref = await ctx.get(
+				NanModels.contract,
+				{ workspace: w.session as never, thing: w.provider },
+				{ readyTimeout: 2000 },
+			);
+			return fn(ref as never, ctx as Ctx<PiRoamPrincipal>);
+		},
+		context,
+		{ principal },
+	);
+}
+
+test("refreshModels runs the live merge and stamps modelsRefreshedAt; a failure keeps the member honest", async (t) => {
+	const w = (await world()) as unknown as {
+		server: TestServer;
+		maker: Person;
+		provider: ProviderId;
+		session: never;
+	};
+	t.after(() => w.server.close(context));
+	const maker = w.maker as unknown as PiRoamPrincipal;
+	const before = await held(w, maker, async (ref) => (ref as { modelsRefreshedAt: { value: { kind: string } } }).modelsRefreshedAt.value);
+	assert.equal(before.kind, "never", "signed in, never refreshed: never");
+
+	const stamped = await withFetch(
+		() => liveModels(),
+		async () =>
+			held(w, maker, async (ref, ctx) => {
+				const provider = ref as unknown as {
+					refreshModels: (args: Record<string, never>, ctx: Ctx<PiRoamPrincipal>) => Promise<null>;
+					modelsRefreshedAt: { value: { kind: string; at?: number } };
+				};
+				await provider.refreshModels({}, ctx);
+				return provider.modelsRefreshedAt.value;
+			}),
+	);
+	assert.equal(stamped.kind, "refreshed");
+	assert.ok(typeof stamped.at === "number" && stamped.at > 0, `a plausible timestamp, got ${stamped.at}`);
+	assert.ok(Math.abs(Date.now() - (stamped.at ?? 0)) < 60_000, "the stamp is this refresh's time");
+
+	const afterFailure = await withFetch(
+		() => new Response("{}", { status: 503 }),
+		async () =>
+			held(w, maker, async (ref, ctx) => {
+				const provider = ref as unknown as {
+					refreshModels: (args: Record<string, never>, ctx: Ctx<PiRoamPrincipal>) => Promise<null>;
+					modelsRefreshedAt: { value: { kind: string; at?: number } };
+				};
+				await assert.rejects(provider.refreshModels({}, ctx));
+				return provider.modelsRefreshedAt.value;
+			}),
+	);
+	assert.equal(afterFailure.kind, "refreshed", "a failed refresh keeps the last stamp");
+	assert.equal(afterFailure.at, stamped.at);
+});
+
+test("modelsRefreshedAt is never for a signed-in provider that never merged, and none without a key", async (t) => {
+	const w = (await world()) as unknown as {
+		server: TestServer;
+		maker: Person;
+		provider: ProviderId;
+		session: never;
+	};
+	t.after(() => w.server.close(context));
+	const maker = w.maker as unknown as PiRoamPrincipal;
+	const state = await held(
+		w,
+		maker,
+		async (ref) => (ref as { modelsRefreshedAt: { value: { kind: string } } }).modelsRefreshedAt.value,
+	);
+	assert.equal(state.kind, "never", "a signed-in provider that never merged reports never");
 });

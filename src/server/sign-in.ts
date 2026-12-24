@@ -18,7 +18,10 @@ export function nanFlow(): CredentialFlow {
 		// Its one failure is the person's own cancel: nothing of a provider's to keep out.
 		failures: "own",
 		run: async (interaction) => {
-			const key = await interaction.prompt({ type: "secret", message: "NaN API key" });
+			const key = await interaction.prompt({
+				type: "secret",
+				message: "NaN API key",
+			});
 			if (key === "") {
 				throw new Error("nan-provider: the sign-in gave no key");
 			}

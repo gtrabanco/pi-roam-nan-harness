@@ -42,7 +42,9 @@ const { values } = parseArgs({
 });
 
 const root = join(import.meta.dirname, "..");
-const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { version: string };
+const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
+	version: string;
+};
 const fragments = collectFragments(join(root, ".changesets"));
 
 const decision = decideVersion(pkg.version, {

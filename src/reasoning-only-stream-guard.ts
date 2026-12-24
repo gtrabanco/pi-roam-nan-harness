@@ -282,7 +282,10 @@ function recordReasoningOnlyStream(modelId: string, observedMarker: boolean, thr
 	const consecutive = breakerState.reasoningOnly;
 	if (consecutive === 0) return { consecutive, errorMessage: undefined };
 	if (threshold === 0 || consecutive <= threshold) {
-		return { consecutive, errorMessage: retryableReasoningOnlyMessage(consecutive, threshold) };
+		return {
+			consecutive,
+			errorMessage: retryableReasoningOnlyMessage(consecutive, threshold),
+		};
 	}
 	return {
 		consecutive,
@@ -304,7 +307,10 @@ function recordResponsesStreamWithoutTerminalEvent(
 	ensureBreakerModel(modelId);
 	breakerState.responsesWithoutTerminalEvent = observed ? breakerState.responsesWithoutTerminalEvent + 1 : 0;
 	const consecutive = breakerState.responsesWithoutTerminalEvent;
-	return { consecutive, breaker: observed && threshold > 0 && consecutive > threshold };
+	return {
+		consecutive,
+		breaker: observed && threshold > 0 && consecutive > threshold,
+	};
 }
 
 interface StreamDecision {
@@ -500,7 +506,9 @@ function guardedCall(
 		responseId: null,
 	};
 	let observedMarker = false;
-	const withGuardedOptions = { ...((streamOptions ?? {}) as Record<string, unknown>) };
+	const withGuardedOptions = {
+		...((streamOptions ?? {}) as Record<string, unknown>),
+	};
 
 	const userOnResponse = withGuardedOptions.onResponse;
 	withGuardedOptions.onResponse = async (response: unknown, modelHint: unknown) => {

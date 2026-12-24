@@ -129,7 +129,10 @@ export function resolveProviderAttributionEnabled(
 export function withProviderAttribution<T extends { headers?: Record<string, string> }>(model: T): T {
 	const value = providerAttributionEnabled() ? providerAttributionHeaderValue() : undefined;
 	if (!value) return model;
-	return { ...model, headers: { ...model.headers, [PROVIDER_ATTRIBUTION_HEADER]: value } } as T;
+	return {
+		...model,
+		headers: { ...model.headers, [PROVIDER_ATTRIBUTION_HEADER]: value },
+	} as T;
 }
 
 /**

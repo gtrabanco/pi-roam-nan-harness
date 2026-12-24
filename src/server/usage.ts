@@ -18,7 +18,11 @@ import {
 import { type Credential, hasKey } from "./credentials.ts";
 
 /** Nothing read yet. */
-const EMPTY: Static<typeof UsageSnapshot> = { status: "failed", at: 0 as EpochMs, days: 30 };
+const EMPTY: Static<typeof UsageSnapshot> = {
+	status: "failed",
+	at: 0 as EpochMs,
+	days: 30,
+};
 
 /** The kind's usage value per provider thing (`gtrabanco.nan.usage`). */
 export const Usage = nanProviderPlugin.thingValue(NanModels, "usage", {
@@ -101,7 +105,11 @@ export async function refreshUsage(
 	const value = usage;
 	const credentialRow = credential.value.value;
 	if (!hasKey(credentialRow)) {
-		const noKey: Static<typeof UsageSnapshot> = { status: "noKey", at: now(), days: windowDays };
+		const noKey: Static<typeof UsageSnapshot> = {
+			status: "noKey",
+			at: now(),
+			days: windowDays,
+		};
 		await value.update(() => noKey, ctx);
 		return noKey;
 	}
@@ -112,10 +120,17 @@ export async function refreshUsage(
 		async (bytes) => {
 			try {
 				const apiKey = (JSON.parse(new TextDecoder().decode(bytes)) as { apiKey?: string }).apiKey ?? "";
-				const outcome = await fetchUsageReport({ apiKey, window: usageWindow(windowDays) });
+				const outcome = await fetchUsageReport({
+					apiKey,
+					window: usageWindow(windowDays),
+				});
 				return outcome.ok
 					? snapshotOf(outcome.report, windowDays, now())
-					: ({ status: "failed" as const, at: now(), days: windowDays } satisfies Static<typeof UsageSnapshot>);
+					: ({
+							status: "failed" as const,
+							at: now(),
+							days: windowDays,
+						} satisfies Static<typeof UsageSnapshot>);
 			} finally {
 				bytes.fill(0);
 			}

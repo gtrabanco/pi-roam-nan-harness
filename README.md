@@ -1,4 +1,4 @@
-# pi-roam-nan-harness
+# NaN provider
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Built with NaN](https://nan.builders/badge/built-with-nan-compact.svg)](https://cloud.nan.builders/r/7GK06FX8)
@@ -8,18 +8,20 @@
 ## 🚀 Quick Start
 
 ### 1. Install
+
 From git (any machine with Pi Roam ≥ 1.10.0):
 
 ```bash
 pi-roam plugin install git:github.com/gtrabanco/pi-roam-nan-harness
 ```
 
-*Pin a tag to control updates: `git:github.com/gtrabanco/pi-roam-nan-harness@v1.11.0`.*
+_Pin a tag to control updates: `git:github.com/gtrabanco/pi-roam-nan-harness@v1.11.0`._
 
 > [!IMPORTANT]
 > **npm sources are not an option yet.** On most Pi Roam installations (command-line installs via `curl | sh`), the Node runtime does not ship `npm`, so `npm:pi-roam-nan-harness` will be refused with "npm isn't available to this Pi" ([ERNDL-1375](https://linear.app/earendil/issue/ERNDL-1375)). Use the **git source** above.
 
 ### 2. Setup
+
 1. **Get a key** from the [NaN platform](https://cloud.nan.builders/r/7GK06FX8) (user settings → API Keys).
 2. **Add the provider** in Pi Roam — the make form takes the address, then the key through the kind's own sign-in flow (`api_key`).
 3. **Authorize roles**: `use` (chat/models), `audio` (transcribe/speak), and `refresh`/`widget` (the Usage widget: refresh and pin it to the sidebar).
@@ -35,20 +37,21 @@ pi-roam plugin install git:github.com/gtrabanco/pi-roam-nan-harness
 - **Inline media** — pictures and sounds a reply names (a generated image, a spoken audio file) show inline under the answer: a thumbnail grid that opens a full-screen viewer, or a player.
 - **Usage widget** — the connection's Settings face, the coding rail's own section and the composer's **NaN usage** chip, which opens a picker with each provider's card: the balance against the allowance with a meter, the renew line, pack credits, the cache hit rate, tokens by kind, the window's spend as a bar and the credits-per-model donut — styled after the NaN console's cards. **The chip is programmatic**: its Refresh calls the provider's `refreshUsage` and its pin writes the sidebar switch from the page itself, so reading the figures, refreshing them and pinning the widget cost **zero tokens**. `/nan-usage` in the composer stays the agent's way in when the person wants the usage read and commented (`/nan-usage widget` points at the chip's pin); the widget passes to the agent only when asked.
 - **Defensive request chain** — Includes OpenAI-compatible payload sanitization, reasoning-only stream guards, and context-overflow classification.
-- **Prompt cache** — `cache_control` / `prompt_cache_retention` passthrough (e.g., for Claude models).
+- **Prompt cache** — `cache_control` / `prompt_cache_retention` passthrough (e.g., for Claude models), and `prompt_cache_key` for the Claude trio (measured 2026-12-22).
+- **Models refresh** — `refreshModels` runs the live `/v1/models` merge against the gateway and stamps the time, so the Settings face shows a **Models last refreshed** row ("Not yet" until a merge lands, hidden while the provider has no live catalog) with a **Refresh models** action for a reader holding Manage; `modelsRefreshedAt` reports `none` / `never` / `refreshed { at }` and a failed merge keeps the shipped catalog.
 - **Provider attribution** — Adds an `X-Pi-Provider` identity header to outgoing requests.
 
 ## ⚙️ Configuration
 
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `NAN_API_KEY` | — | The NaN `sk-` key for tests and scripts. |
-| `NAN_BASE_URL` | `https://api.nan.builders/v1` | Inference base for **every NaN surface**. |
-| `NAN_REASONING_BREAKER_THRESHOLD` | `2` | Consecutive reasoning-only cuts before the circuit breaker triggers. |
-| `NAN_MIDCONVO_SYSTEM` | catalog value | `0` turns off mid-conversation system-messages compatibility. |
-| `NAN_NO_ATTRIBUTION` | — | Set (truthy) to drop the `X-Pi-Provider` attribution header. |
+| Variable                          | Default                       | Meaning                                                              |
+| --------------------------------- | ----------------------------- | -------------------------------------------------------------------- |
+| `NAN_API_KEY`                     | —                             | The NaN `sk-` key for tests and scripts.                             |
+| `NAN_BASE_URL`                    | `https://api.nan.builders/v1` | Inference base for **every NaN surface**.                            |
+| `NAN_REASONING_BREAKER_THRESHOLD` | `2`                           | Consecutive reasoning-only cuts before the circuit breaker triggers. |
+| `NAN_MIDCONVO_SYSTEM`             | catalog value                 | `0` turns off mid-conversation system-messages compatibility.        |
+| `NAN_NO_ATTRIBUTION`              | —                             | Set (truthy) to drop the `X-Pi-Provider` attribution header.         |
 
-*Note: Compat escape hatches (e.g. `promptCacheKeyMode`) are applied per-model through the catalog or a `models.json` override.*
+_Note: Compat escape hatches (e.g. `promptCacheKeyMode`) are applied per-model through the catalog or a `models.json` override._
 
 ## 🛡️ Security
 
@@ -58,22 +61,30 @@ The base URL is validated via `src/base-url.ts`: `https://` only (`http://` is a
 
 ## 🛠️ Development
 
-**Requirements:** Node ≥ 26.15.1, Bun, Biome.
+**Requirements:** Bun (the dev runtime), Node ≥ 26.15.1 (the test's second runtime and Pi Roam's plugin check).
 
 ```bash
 bun install
-bun run check    # tsc + biome + pi-roam plugin check
-bun test         # node:test over test/*.test.ts
-bun run format   # biome check --write .
+bun run check    # tsc + bun lint + pi-roam plugin check
+bun run test     # bun test over test/*.test.ts[x] (the bunfig preload covers Bun's missing Web Locks)
+bun run test:node  # the same suites on Node: both runtimes stay green
+bun run format   # bun fmt --write .
 ```
 
+Tests hold two rules, in stone: the test code stays at most 15% of the package's source (now ~9%), and the suites
+cover at least 85% of the meaningful paths with useful cases (duplicates, do-nothing and irrelevant tests are cut) —
+no exceptions without a stated, proven reason.
+
 ### Live prompt-cache probe
+
 ```bash
 bun run probe-prompt-cache --help
 ```
+
 With `NAN_API_KEY` set, this probes the gateway for `cache_control` / `ttl: "1h"` support on the Claude trio and writes a note-ready JSON record.
 
 ### Changesets and release
+
 ```bash
 bun run changeset   # add a changeset fragment
 bun run release     # cut the release from merged fragments

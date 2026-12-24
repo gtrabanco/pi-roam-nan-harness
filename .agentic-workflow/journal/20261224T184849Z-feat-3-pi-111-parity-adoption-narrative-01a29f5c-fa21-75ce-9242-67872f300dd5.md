@@ -1,0 +1,6 @@
+## 2026-12-24T18:48:49Z — feat/3-pi-111-parity-adoption — narrative
+- **Commits:** 27 (`623a1afb…1a0423ea`)
+- **Files:** 99 files
+- **Summary:** Rewrote README.md for pi-roam-nan-provider (gtrabanco.nan 1.11.0): kept pi-nan-provider's Built-with-NaN badge header, expanded 22 lines to ~120 covering what the plugin provides (catalog with live merge, image models, dedicated GPU endpoints, audio tools, usage widget, defense chain, prompt-cache opt-ins, attribution header), the security posture, install paths, configuration variables, development commands and the file layout. Every claim read from the code and session log; no LICENSE file exists so the license line names package.json instead of linking one.
+- **Decisions:** Kept the NaN badge + referral header verbatim from pi-nan-provider per the owner's ask. License line references package.json (no root LICENSE file - no dead link). Install section gives the three tiers from the earlier session's guidance: pi-roam plugin install, family-folder link plus apply, npm: after publish.
+- **Next:** No code changed - README.md is uncommitted; commit it (docs(readme): ...) and push on this branch. A root LICENSE file is optional follow-up if the MIT badge should link somewhere.

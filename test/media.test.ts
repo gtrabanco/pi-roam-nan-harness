@@ -25,7 +25,13 @@ test("fetchUsageReport answers the report's totals and credits", async () => {
 			credits: 12.5,
 			by_model: [],
 		},
-		all_time: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2, api_requests: 1, cached_at: null },
+		all_time: {
+			prompt_tokens: 1,
+			completion_tokens: 1,
+			total_tokens: 2,
+			api_requests: 1,
+			cached_at: null,
+		},
 		credits: {
 			period_start: "2026-12-01",
 			period_end: "2026-12-31",
@@ -44,7 +50,10 @@ test("fetchUsageReport answers the report's totals and credits", async () => {
 		baseUrl: "https://stub.test/v1",
 		fetchImpl: async (_input, init) => {
 			auth = new Headers(init?.headers).get("Authorization");
-			return new Response(JSON.stringify(report), { status: 200, headers: { "content-type": "application/json" } });
+			return new Response(JSON.stringify(report), {
+				status: 200,
+				headers: { "content-type": "application/json" },
+			});
 		},
 	});
 	assert.equal(auth, "Bearer sk-test");

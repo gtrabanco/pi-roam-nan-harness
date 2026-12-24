@@ -30,7 +30,7 @@ const USAGE_PROMPT: PromptSection = {
 		"`/nan-usage` (or ask in words) when they want the agent to read the snapshot and comment. On such a message, " +
 		"call the NaN provider's `usage` tool with the provider thing's id and let the card under the call show the " +
 		"figures; say in one line what stands out (credits remaining, cache hit rate, requests) and that the figures are " +
-		"the last snapshot read. If the person also asks to keep the widget in view (\"pin it\", `/nan-usage widget`), " +
+		'the last snapshot read. If the person also asks to keep the widget in view ("pin it", `/nan-usage widget`), ' +
 		"point at the Show-in-the-sidebar switch on the card or chip — a person's page control, so their toggle keeps it " +
 		"pinned. A typed `--days=N` or a named window is only wording: the tool reads the stored snapshot; refreshing it " +
 		"is the person's Refresh.",

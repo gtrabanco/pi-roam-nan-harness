@@ -76,7 +76,12 @@ type Access = PlainAccess<typeof Files>;
 
 type Preview =
 	| ({ readonly kind: "image" } & ImageViewerItem)
-	| { readonly kind: "audio"; readonly src: string; readonly alt: string; readonly filename: string };
+	| {
+			readonly kind: "audio";
+			readonly src: string;
+			readonly alt: string;
+			readonly filename: string;
+	  };
 
 /** `item`'s file loaded: the picture with its natural size, or the sound with its object URL. */
 async function load(files: Access, item: LocalMedia, path: string, ctx: Context): Promise<Preview | undefined> {
@@ -97,7 +102,14 @@ async function load(files: Access, item: LocalMedia, path: string, ctx: Context)
 		URL.revokeObjectURL(src);
 		return undefined;
 	}
-	return { kind: "image", src, alt, filename, width: image.naturalWidth, height: image.naturalHeight };
+	return {
+		kind: "image",
+		src,
+		alt,
+		filename,
+		width: image.naturalWidth,
+		height: image.naturalHeight,
+	};
 }
 
 /** The loaded previews, in `media`'s order: the pictures' grid and viewer, the sounds' players. */

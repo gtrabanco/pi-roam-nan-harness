@@ -20,7 +20,6 @@ import type { AttemptId } from "@earendil-works/pi-roam/v1/auth";
 import type {
 	ModelInfo,
 	ModelProviderInfo,
-	ModelsRefreshedAt,
 	ProviderTypeId,
 } from "@earendil-works/pi-roam/v1/providers";
 import { callerOf, thingServer } from "@earendil-works/pi-roam/v1/server";
@@ -40,6 +39,7 @@ import {
 	PromptCacheSettings,
 	withPromptCacheChange,
 } from "./src/server/credentials.ts";
+import { RefreshStamp, refreshModels, refreshedAtOf } from "./src/server/models-refresh.ts";
 import { nanFlow } from "./src/server/sign-in.ts";
 import { refreshUsage, Usage } from "./src/server/usage.ts";
 
@@ -71,9 +71,6 @@ const NAN_DEFINITIONS = {
 	typed: async () => NAN_TYPED_MODELS.map(typedModelInfo),
 } as const;
 
-/** A live catalog the kind keeps none of: the shipped list is the plugin's own. */
-const NO_REFRESH: ModelsRefreshedAt = { kind: "none" };
-
 /** The person who signed in, as the credential value keeps it (`""`: the server made it). */
 const personOf = (caller: { readonly kind: string; readonly person?: PersonId }): string =>
 	caller.kind === "person" ? (caller.person ?? "") : "";
@@ -82,13 +79,14 @@ export default defineFacet((host: FacetHost<PiRoamPrincipal>, self: FacetSelf) =
 	thingServer(host, NanModels, {
 		// Device policy may restrict making NaN providers (`make`, by the kind's entry or the interface's).
 		policy: { restrict: {} },
-		values: [Credential, Connection, ApiChoice, PromptCacheSettings, Usage],
+		values: [Credential, Connection, ApiChoice, PromptCacheSettings, Usage, RefreshStamp],
 		implement: ({ thing, caller, self }) => {
 			const credential = Credential.at(self, thing);
 			const promptCache = PromptCacheSettings.at(self, thing);
 			const usageValue = Usage.at(self, thing);
 			const connection = Connection.at(self, thing);
 			const api = ApiChoice.at(self, thing);
+			const refreshed = RefreshStamp.at(self, thing);
 			const signedIn = self.derive([credential.value], ([row]) => hasKey(row));
 			return {
 				// The kind's own state and method (its `making` wrote the connection's row).
@@ -96,7 +94,10 @@ export default defineFacet((host: FacetHost<PiRoamPrincipal>, self: FacetSelf) =
 				authHeader: constant(false),
 				baseUrl: connection.value,
 				setConnection: async (
-					patch: { baseUrl?: string | null; api?: "openai-completions" | "openai-responses" | null },
+					patch: {
+						baseUrl?: string | null;
+						api?: "openai-completions" | "openai-responses" | null;
+					},
 					ctx: Ctx<PiRoamPrincipal>,
 				) => {
 					if (patch.baseUrl != null && !patch.baseUrl.startsWith("https://")) {
@@ -111,33 +112,38 @@ export default defineFacet((host: FacetHost<PiRoamPrincipal>, self: FacetSelf) =
 					return null;
 				},
 				// The interface's members over every held model provider.
-				info: self.derive(
-					[signedIn],
-					([signed]): ModelProviderInfo => ({
-						providerType: PROVIDER_TYPE,
-						providerName: PROVIDER_NAME,
-						method: "api_key",
-						status: signed ? "signedIn" : "signInAgain",
-						catalog: LISTED,
-					}),
-				),
+				info: self.derive([signedIn], ([signed]): ModelProviderInfo => ({
+					providerType: PROVIDER_TYPE,
+					providerName: PROVIDER_NAME,
+					method: "api_key",
+					status: signed ? "signedIn" : "signInAgain",
+					catalog: LISTED,
+				})),
 				models: MODEL_LIST,
-				modelsRefreshedAt: constant(NO_REFRESH),
+				// When the live /v1/models merge last ran: `none` without a key, `never` until it
+				// ever ran, `refreshed { at }` after — the same state every reader sees.
+				modelsRefreshedAt: self.derive([refreshed.value, signedIn], ([stamp, signed]) =>
+					refreshedAtOf(stamp, Boolean(signed)),
+				),
 				promptCache: promptCache.value,
 				authorize: async (_args, ctx: Ctx<PiRoamPrincipal>) => authorize(thing, credential, ctx),
 				signInAgain: async ({ attempt }: { attempt: AttemptId }, ctx: Ctx<PiRoamPrincipal>) => {
 					const token = await adoptCredential(thing, caller, attempt, ctx);
 					await credential.update(
-						(current) => ({ ...current, token, person: personOf(caller), signedInAt: epochNow() }),
+						(current) => ({
+							...current,
+							token,
+							person: personOf(caller),
+							signedInAt: epochNow(),
+						}),
 						ctx,
 					);
 					return null;
 				},
-				refreshModels: async () => {
-					throw invalid("args", `nan-provider: ${thing} has nothing to refresh`, {
-						message: messages.message("refreshUnsupported"),
-					});
-				},
+				// The live merge: reads the gateway's list with the stored key and stamps the
+				// refresh time. A failure keeps the snapshot and refuses with the message.
+				refreshModels: async (_args: Record<string, never>, ctx: Ctx<PiRoamPrincipal>) =>
+					refreshModels(thing, credential, refreshed, connection.value.value, ctx),
 				setPromptCache: async (change, ctx) => {
 					await promptCache.update((current) => withPromptCacheChange(current, change), ctx);
 					return promptCache.value.value;

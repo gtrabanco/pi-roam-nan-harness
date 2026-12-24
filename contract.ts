@@ -70,6 +70,17 @@ export const UsageSnapshot = obj({
 			periodStart: opt(str()),
 			/** The period's last day, `YYYY-MM-DD` (optional: older stored rows name none). */
 			periodEnd: opt(str()),
+			/** The period's per-model limits, where the account sets any (optional; optional rows). */
+			modelLimits: opt(
+				arr(
+					obj({
+						model: str(),
+						usedCredits: num(),
+						limitCredits: num(),
+						limitReached: bool(),
+					}),
+				),
+			),
 		}),
 	),
 	/** The window's usage per model (`ok` only), heaviest first, at most 24 — the breakdown's food. */
@@ -85,6 +96,19 @@ export const UsageSnapshot = obj({
 			}),
 		),
 	),
+	/** The window's usage per day (`ok` only), the window's days in order — the calendar's food. */
+	byDay: opt(
+		arr(
+			obj({
+				date: str(),
+				credits: num(),
+				promptTokens: int(),
+				cachedTokens: int(),
+				completionTokens: int(),
+				apiRequests: int(),
+			}),
+		),
+	),
 });
 
 /** The usage snapshot the kind keeps per thing (see `UsageSnapshot`). */
@@ -92,6 +116,17 @@ export type UsageSnapshot = Static<typeof UsageSnapshot>;
 
 /** The snapshot's per-model row (see `UsageSnapshot.byModel`). */
 export type UsageSnapshotModel = Static<typeof UsageSnapshot>["byModel"] extends readonly (infer M)[] | undefined
+	? M
+	: never;
+
+/** The snapshot's per-day row (see `UsageSnapshot.byDay`). */
+export type UsageSnapshotDay = Static<typeof UsageSnapshot>["byDay"] extends readonly (infer M)[] | undefined
+	? M
+	: never;
+
+/** One per-model limit of the period (see `UsageSnapshot.credits.modelLimits`). */
+export type UsageSnapshotLimit = NonNullable<Static<typeof UsageSnapshot>["credits"]>["modelLimits"] extends
+	readonly (infer M)[] | undefined
 	? M
 	: never;
 
@@ -142,7 +177,10 @@ export const NanModels = nanProviderPlugin.thing("nan", {
 				format: opt(oneOf("mp3", "wav", "flac", "aac", "pcm", "opus")),
 				speed: opt(num()),
 			}),
-			obj({ audio: bytes({ max: 25 * 1024 * 1024 }), mimeType: oneOf("mp3", "wav", "flac", "aac", "pcm", "opus") }),
+			obj({
+				audio: bytes({ max: 25 * 1024 * 1024 }),
+				mimeType: oneOf("mp3", "wav", "flac", "aac", "pcm", "opus"),
+			}),
 		),
 	},
 	ticks: {

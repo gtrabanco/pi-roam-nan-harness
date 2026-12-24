@@ -18,7 +18,9 @@ export function usageTool(): CodeModeTool {
 			"names it): credits remaining and allowance, tokens in, cached and out, requests and the window's days, as " +
 			"the provider's Settings face shows them. It reads the stored snapshot (a person refreshes it with " +
 			"Refresh in the provider's settings); it never calls the endpoint.",
-		parameters: obj({ provider: described(str({ min: 1, max: 200 }), "The NaN model provider's thing.") }),
+		parameters: obj({
+			provider: described(str({ min: 1, max: 200 }), "The NaN model provider's thing."),
+		}),
 		structuredOutputSchema: UsageSnapshot,
 		// A settled script's call keeps no output: the snapshot rides its subject so
 		// the card draws the figures after the script.

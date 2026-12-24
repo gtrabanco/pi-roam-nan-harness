@@ -37,6 +37,7 @@ import { NanModels } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { nanProviderPlugin } from "./plugin.ts";
 import { NanAnswerFoot } from "./src/web/answer-foot.tsx";
+import { ModelsRefreshedRow, useModelsRefresh } from "./src/web/models-refreshed.tsx";
 import { NAN_TOOL_CARDS } from "./src/web/tool-cards.tsx";
 import { NanUsageSection, UsageActions, UsageChip, UsageCommandSource, UsageWidget } from "./src/web/usage.tsx";
 
@@ -84,7 +85,11 @@ export default defineFacet((_host, self) => {
 	});
 	// The composer row's NaN usage chip: the picker over the providers' snapshots — its Refresh and its pin run
 	// through the page's own holds, so the figures never cost a token (the agent only reads them when asked).
-	composerPart(self, { slot: "below", part: nanProviderPlugin.id("usage-chip"), component: UsageChip });
+	composerPart(self, {
+		slot: "below",
+		part: nanProviderPlugin.id("usage-chip"),
+		component: UsageChip,
+	});
 	self.contribute(Translations, messages.translations);
 });
 
@@ -99,7 +104,11 @@ export function NanMake(props: MakeProps<InputOf<typeof NanModels>>) {
 		const url = address.trim();
 		if (!/^https:\/\//.test(url)) return { kind: "missing", line: t("badUrl") };
 		if (done === undefined) return { kind: "missing", line: t("keyNeeded") };
-		return { kind: "ready", input: { baseUrl: url, attempt: done }, name: t("providerName") };
+		return {
+			kind: "ready",
+			input: { baseUrl: url, attempt: done },
+			name: t("providerName"),
+		};
 	}, [address, done, t]);
 	return (
 		<div data-nan-make={blocked ? "blocked" : ""} inert={blocked}>
@@ -128,17 +137,25 @@ export function NanSettings({
 	const { t } = useMessages(messages);
 	const usage = useWatch(held.can.read?.usage);
 	const address = useWatch(held.can.read?.baseUrl);
+	const modelsRefreshedAt = useWatch(held.can.read?.modelsRefreshedAt);
 	// The Usage tick (`refresh`) gives the read and `refreshUsage`; the face shows
 	// the Refresh action only for a reader with it and a writable face. The Widget
 	// tick draws the pin switch on the card (a person who may pin the rail widget).
 	const refresh = readOnly ? undefined : held.can.refresh?.refreshUsage;
 	const pin = held.can.widget !== undefined;
 	const action = useAction(held);
+	// The models' own action, apart from the usage read: a models refresh in flight
+	// leaves the card's button, and its refusal draws under its row.
+	const models = useModelsRefresh(held);
+	const modelsRefresh = readOnly ? undefined : models.actions;
 	if (usage === undefined) return null;
 	return (
 		<Stack data-nan-settings gap="xSmall">
 			<RowHeading>{t("connectionTitle")}</RowHeading>
 			<ValueRow label={t("address")} value={address ?? ""} />
+			{modelsRefreshedAt === undefined ? null : (
+				<ModelsRefreshedRow actions={modelsRefresh} refreshedAt={modelsRefreshedAt} />
+			)}
 			<UsageWidget pin={pin} raw={usage} />
 			{refresh === undefined ? null : (
 				<UsageActions

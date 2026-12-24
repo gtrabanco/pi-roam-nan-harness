@@ -33,8 +33,14 @@ import type {
 	TextSourceProps,
 	ToolCall,
 } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useEffect, useMemo } from "react";
-import { NanModels, type UsageSnapshot, type UsageSnapshotModel } from "../../contract.ts";
+import { type CSSProperties, useEffect, useMemo } from "react";
+import {
+	NanModels,
+	type UsageSnapshot,
+	type UsageSnapshotDay,
+	type UsageSnapshotLimit,
+	type UsageSnapshotModel,
+} from "../../contract.ts";
 import { messages } from "../../messages.ts";
 import styles from "./usage.module.css";
 import { nanProviderWeb } from "./web-plugin.ts";
@@ -46,7 +52,9 @@ const MODELS_SHOWN = 5;
 export const USAGE_COMMAND = "nan-usage";
 
 /** Whether the provider's usage widget is pinned in the coding rail (a person's own choice, per device). */
-export const WidgetShown = nanProviderWeb.pageSlot<boolean>("widget-shown", { initial: false });
+export const WidgetShown = nanProviderWeb.pageSlot<boolean>("widget-shown", {
+	initial: false,
+});
 
 /** `/nan-usage` in the composer's `/` list: the person's way to ask for the usage card. */
 export function UsageCommandSource({ query, report }: TextSourceProps) {
@@ -55,7 +63,17 @@ export function UsageCommandSource({ query, report }: TextSourceProps) {
 	useEffect(() => {
 		const score = rankLabel(query, USAGE_COMMAND);
 		const items: readonly TextItem[] =
-			score > 0 ? [{ key: USAGE_COMMAND, label: USAGE_COMMAND, hint, score, insert: `/${USAGE_COMMAND} ` }] : [];
+			score > 0
+				? [
+						{
+							key: USAGE_COMMAND,
+							label: USAGE_COMMAND,
+							hint,
+							score,
+							insert: `/${USAGE_COMMAND} `,
+						},
+					]
+				: [];
 		report({ query, items, done: true });
 	}, [query, report, hint]);
 	return null;
@@ -134,6 +152,8 @@ interface WidgetData {
 	/** `undefined`: not billed in credits — the balance block draws the totals line alone. */
 	readonly credits: Extract<UsageSnapshot["credits"], object> | undefined;
 	readonly byModel: readonly UsageSnapshotModel[];
+	/** The window's per-day usage, the served days in order (absent in an older snapshot). */
+	readonly byDay: readonly UsageSnapshotDay[];
 }
 
 /**
@@ -148,26 +168,34 @@ export function UsageWidget({ raw, pin = true }: { readonly raw: UsageSnapshot; 
 	if (raw.status === "failed") return <ErrorLine text={t("usageFailed")} />;
 	const totals = raw.totals;
 	if (totals === undefined) return <RowNote>{t("usageFailed")}</RowNote>;
-	return <UsageCard credits={raw.credits} pin={pin} totals={totals} byModel={raw.byModel} />;
+	return <UsageCard credits={raw.credits} pin={pin} totals={totals} byDay={raw.byDay} byModel={raw.byModel} />;
 }
 
-/** The card: credits first (frozen warned), the cache rate's meter, the tokens by kind, the spend bar, the donut. */
+/** The card: credits first (frozen warned), the cache rate's meter, the tokens by kind, the spend bar, the donut,
+ * the billing limits, and the billing calendar: the window's days as a month grid. */
 function UsageCard({
+	byDay,
 	byModel,
 	credits,
 	pin,
 	totals,
 }: {
+	readonly byDay: UsageSnapshot["byDay"];
 	readonly byModel: UsageSnapshot["byModel"];
 	readonly credits: UsageSnapshot["credits"];
 	readonly pin: boolean;
 	readonly totals: NonNullable<UsageSnapshot["totals"]>;
 }) {
 	const { t } = useMessages(messages);
-	// The pin's own piece of state (a person's choice, per device), before any drawing: hooks run unconditionally.
+	// The card's own views, before any drawing: hooks run unconditionally.
 	const [on, setOn] = usePageSlot(WidgetShown);
 	const togglePin = useMemo(() => () => setOn((before) => !before), [setOn]);
-	const data: WidgetData = { totals, credits: credits ?? undefined, byModel: byModel ?? [] };
+	const data: WidgetData = {
+		totals,
+		credits: credits ?? undefined,
+		byModel: byModel ?? [],
+		byDay: byDay ?? [],
+	};
 	const rate = cacheRate(data);
 	return (
 		<div className={styles.card} data-nan-usage="">
@@ -185,6 +213,7 @@ function UsageCard({
 			<KindRows data={data} />
 			<SpendBar data={data} />
 			<Donut data={data} />
+			<Calendar data={data} />
 		</div>
 	);
 }
@@ -231,6 +260,7 @@ function Credits({
 				<ValueRow label={t("usagePack")} value={`${fmt(credits.packCredits)} ${t("usageCreditsUnit")}`} />
 			) : null}
 			{credits?.frozen ? <ErrorLine text={t("usageFrozen")} /> : null}
+			<LimitRows limits={credits?.modelLimits} />
 			{pin === undefined ? null : (
 				<SwitchRow
 					data-nan-usage-pin=""
@@ -241,6 +271,55 @@ function Credits({
 				/>
 			)}
 		</div>
+	);
+}
+
+/**
+ * The period's per-model credit limits (the endpoint's `credits.model_limits`, where the account sets any): one row
+ * per model, the used against the limit with its own meter — the same three variants as the allowance's, plus the
+ * reached state in the negative colour. Nothing without rows (the snapshot keeps them optional), and nothing in the
+ * compact tile (the allowance head covers the break there).
+ */
+function LimitRows({ limits }: { readonly limits: readonly UsageSnapshotLimit[] | undefined }) {
+	const { t } = useMessages(messages);
+	if (limits === undefined || limits.length === 0) return null;
+	return (
+		<RowList data={{ "data-nan-usage-limits": "" }}>
+			<RowHeading>{t("usageLimits")}</RowHeading>
+			{limits.map((limit) => {
+				const semantic = meterSemantic(limit.usedCredits, limit.limitCredits);
+				return (
+					<div className={styles.limitRow} data-limit-model={limit.model} key={limit.model}>
+						<span className={styles.limitName}>{limit.model}</span>
+						<span className={styles.limitMeter}>
+							<Meter.Root
+								aria-label={`${t("usageLimits")}: ${limit.model}`}
+								className={styles.meter}
+								max={limit.limitCredits}
+								min={0}
+								semantic={limit.limitReached ? "negative" : semantic}
+								value={limit.usedCredits}
+							>
+								<Meter.Track className={styles.track} />
+								<Meter.Indicator />
+							</Meter.Root>
+						</span>
+						<span className={styles.limitValue}>
+							{limit.limitReached ? (
+								<span className={styles.limitReached}>{t("usageLimitReached")}</span>
+							) : (
+								<span>
+									<span className={styles.limitShare}>
+										{Math.round((100 * limit.usedCredits) / Math.max(limit.limitCredits, 1))}%
+									</span>
+									{` ${t("usageLimitOf", fmt(limit.limitCredits))}`}
+								</span>
+							)}
+						</span>
+					</div>
+				);
+			})}
+		</RowList>
 	);
 }
 
@@ -335,6 +414,122 @@ function Donut({ data }: { readonly data: WidgetData }) {
 	);
 }
 
+/**
+ * The billing period's calendar (the `data.byDay` days of the snapshot's first day's month): one cell per day, the
+ * day's spend shading its block, so the month's shape reads at a glance. A day in the window the rows never name
+ * draws as an empty one; each cell carries `title` (the date and its credits). Nothing while the snapshot names no
+ * days (older snapshots), and none where no day has credits (the grid would be all track).
+ */
+function Calendar({ data }: { readonly data: WidgetData }) {
+	const { t } = useMessages(messages);
+	// Hooks before any return: the month's cut is made once (a memo over the read).
+	const month = useMemo(() => calendarDays(data), [data]);
+	if (month === undefined) return null;
+	return (
+		<div data-nan-usage-calendar="">
+			<div className={styles.calendarHead}>
+				<span className={styles.monthName}>{month.title}</span>
+				<span className={styles.window}>{t("usageCalendarNote")}</span>
+			</div>
+			<div aria-hidden className={styles.weekdayRow}>
+				{WEEKDAYS.map((day, index) => (
+					// The row is aria-hidden decoration of a fixed 7: the index is the weekday's own identity, never an order.
+					<span data-weekday={index} key={day + String(index)}>
+						{day}
+					</span>
+				))}
+			</div>
+			<div aria-label={t("usageCalendarLabel", fmt(month.total))} className={styles.monthGrid} role="img">
+				{month.cells.map((cell, index) =>
+					cell === undefined ? (
+						// The lead's empty cells have no date of their own; the grid is a fixed 7-wide month, the position theirs.
+						// biome-ignore lint/suspicious/noArrayIndexKey: a fixed month grid's hole, never reordered
+						<span className={styles.dayCell} data-lead={index} key={`lead-${index}`} />
+					) : (
+						<span
+							className={styles.dayCell}
+							data-empty={cell.credits <= 0 || undefined}
+							key={cell.date}
+							style={dayShare(cell.credits, month.top)}
+							title={`${cell.date}: ${fmt(cell.credits)} ${t("usageCreditsUnit")}`}
+						>
+							<span className={styles.dayFill} />
+							<span className={styles.dayNum}>{cell.day}</span>
+						</span>
+					),
+				)}
+			</div>
+		</div>
+	);
+}
+
+/** The creator of the day cell's fill style: one CSS variable, cut clean for React's style typing. */
+function dayShare(credits: number, top: number): CSSProperties {
+	return {
+		"--day-share": `${Math.round((100 * credits) / Math.max(top, 1))}%`,
+	} as CSSProperties;
+}
+
+/** The weekday headers, Monday first (the calendar's own order). */
+const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"] as const;
+
+/** One day cell of the calendar (see `Calendar`). */
+interface CalendarCell {
+	readonly date: string;
+	readonly day: number;
+	readonly credits: number;
+}
+
+/**
+ * The snapshot's days as one month's grid: the first day's month, its lead (Monday first), each day of the month —
+ * the rows naming it, or an empty one to the month's end. `undefined` when no day carries credits or the snapshot
+ * names no days.
+ */
+function calendarDays(data: WidgetData):
+	| {
+			readonly title: string;
+			readonly cells: (CalendarCell | undefined)[];
+			readonly total: number;
+			readonly top: number;
+	  }
+	| undefined {
+	const first = data.byDay[0];
+	if (first === undefined) return undefined;
+	const monthOf = first.date.slice(0, 7);
+	const year = Number(monthOf.slice(0, 4));
+	const month = Number(monthOf.slice(5, 7));
+	const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+	const lead = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
+	const byDate = new Map(data.byDay.map((day) => [day.date, day]));
+	const cells: (CalendarCell | undefined)[] = Array.from({ length: lead }, () => undefined);
+	let total = 0;
+	let top = 0;
+	for (let day = 1; day <= last; day++) {
+		const date = `${monthOf}-${String(day).padStart(2, "0")}`;
+		const row = byDate.get(date);
+		const cell: CalendarCell = { date, day, credits: row?.credits ?? 0 };
+		cells.push(cell);
+		total += cell.credits;
+		if (cell.credits > top) top = cell.credits;
+	}
+	if (top <= 0) return undefined;
+	return {
+		title: monthTitle(year, month - 1),
+		cells,
+		total,
+		top,
+	};
+}
+
+/** A month's name, the reader's own (their language's month name). */
+function monthTitle(year: number, month0: number): string {
+	const name = new Date(Date.UTC(year, month0, 1)).toLocaleDateString(undefined, {
+		month: "long",
+		timeZone: "UTC",
+	});
+	return `${name} ${year}`;
+}
+
 /** The window's length and the Refresh (Manage): the read stays a person's call, never the page's. */
 export function UsageActions({
 	onRefresh,
@@ -393,7 +588,7 @@ export function UsageChip({ where }: ComposerButtonProps) {
 }
 
 /** One provider's row of the picker: its widget (the pin's switch there) and Refresh calling the thing's method. */
-function ChipRow({
+export function ChipRow({
 	name,
 	root,
 	thing,
@@ -434,26 +629,44 @@ interface SpendPart {
 /** The window's credits by kind against the total (zero shares dropped; credits stay rounded to one decimal). */
 function spendParts(totals: Extract<UsageSnapshot["totals"], object>): readonly SpendPart[] {
 	const kinds = [
-		{ kind: "input" as const, credits: Math.max(totals.credits - cachedCredits(totals) - outputCredits(totals), 0) },
+		{
+			kind: "input" as const,
+			credits: Math.max(totals.credits - cachedCredits(totals) - outputCredits(totals), 0),
+		},
 		{ kind: "cached" as const, credits: cachedCredits(totals) },
 		{ kind: "output" as const, credits: outputCredits(totals) },
 	];
 	const total = kinds.reduce((sum, part) => sum + part.credits, 0);
 	return kinds
 		.filter((part) => part.credits > 0)
-		.map((part) => ({ ...part, share: total > 0 ? Math.round((1000 * part.credits) / total) / 10 : 0 }));
+		.map((part) => ({
+			...part,
+			share: total > 0 ? Math.round((1000 * part.credits) / total) / 10 : 0,
+		}));
 }
 
 /** The label a spend bar names itself by, its parts in the bar's own order. */
 function spendLabel(parts: readonly SpendPart[], t: ReturnType<typeof messages.in>): string {
-	const names = { input: t("usageSpendInput"), cached: t("usageSpendCached"), output: t("usageSpendOutput") };
+	const names = {
+		input: t("usageSpendInput"),
+		cached: t("usageSpendCached"),
+		output: t("usageSpendOutput"),
+	};
 	return parts.map((part) => `${names[part.kind]} ${Math.round(part.share)}%`).join(", ");
 }
 
 /** The donut's rows: the top models by credits, the rest folded into one Other line. */
 function modelRows(data: WidgetData): {
-	readonly list: readonly { readonly model: string; readonly credits: number; readonly share: number }[];
-	readonly rings: readonly { readonly model: string; readonly share: number; readonly before: number }[];
+	readonly list: readonly {
+		readonly model: string;
+		readonly credits: number;
+		readonly share: number;
+	}[];
+	readonly rings: readonly {
+		readonly model: string;
+		readonly share: number;
+		readonly before: number;
+	}[];
 	readonly otherCount: number;
 	readonly otherCredits: number;
 } {
