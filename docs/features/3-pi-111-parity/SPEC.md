@@ -259,13 +259,13 @@ One row per Engineering claim (closed column order: `id | claim | source | prove
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | AC1 | promptCacheKeyMode declared exactly on the trio, nowhere else; note carries URL+date | P2 | P2 | execute-phase | `bun test test/catalog-prompt-cache.test.ts` exits 0 | catalog test asserting the exact trio set + absence elsewhere | planned |
-| O2 | AC2 | supportsMidConvoToolAdditions declared exactly on the 3 measured ids; v4-pro's false pin untouched | P2 | P2 | execute-phase | `bun test test/catalog-prompt-cache.test.ts` exits 0 | catalog test asserting the exact 3-id set + twins absent | planned |
+| O1 | AC1 | promptCacheKeyMode declared exactly on the trio, nowhere else; note carries URL+date | P2 | P2 | execute-phase | `bun test test/catalog-prompt-cache.test.ts` exits 0 | catalog test asserting the exact trio set + absence elsewhere | verified |
+| O2 | AC2 | supportsMidConvoToolAdditions declared exactly on the 3 measured ids; v4-pro's false pin untouched | P2 | P2 | execute-phase | `bun test test/catalog-prompt-cache.test.ts` exits 0 | catalog test asserting the exact 3-id set + twins absent | verified |
 | O3 | AC4 | refreshModels runs the merge and stamps `refreshed {at}`; failure keeps `never` | P3 | P3 | execute-phase | `bun test test/server.test.ts` exits 0 | server test run-and-stamp + fallback case | planned |
 | O4 | AC5 | Settings carries the refreshed-at row | P4 | P4 | execute-phase | `bun test test/web-settings.test.tsx` exits 0 | page test rendering the row | planned |
 | O5 | AC6 | refreshUnsupported message and NO_REFRESH constant have no remaining consumers | P3 | P3 | execute-phase | `rg -c refreshUnsupported src/ server.ts` counts 0 outside definitions; `rg -c NO_REFRESH server.ts src/` likewise | sweep output in the unit doc's Log | planned |
 | O6 | AC7 | gate green at unit head; changeset fragment covers the released surfaces | P5 | P5 | execute-phase | `bun run check && bun run test` exits 0 | Evidence rows + the fragment file present | planned |
-| O7 | S7 | no request-payload change beyond the config-declared fields | P2 | P2 | execute-phase | `bun test test/sanitizer-cache.test.ts` exits 0 (sanitizer untouched) | test run in Evidence | planned |
+| O7 | S7 | no request-payload change beyond the config-declared fields | P2 | P2 | execute-phase | `bun test test/sanitizer-cache.test.ts` exits 0 (sanitizer untouched) | test run in Evidence | verified |
 
 ## Triaged steps
 
@@ -309,10 +309,24 @@ relay-next: create .agentic-workflow/relays/3-pi-111-parity/ (charter → docs/f
   bootstrap `323a3be`, substrate `5cb26fd`, unit docs `3601f3d` (gate green
   before each, E1's run is the receipt for the migration set) — next: relay
   bootstrap, P2.
+- **E2** — 2026-12-24, relay leg 1 · red-first `test/catalog-111-flags.test.ts`
+  (2 failing before the port, 6 passing after) and
+  `bun run check && bun run test` exit 0 (check clean; 34 unit tests 33 pass
+  1 skip, 10 page pass).
+- **P2** — 2026-12-24, ported the measured catalog declarations from
+  pi-nan-provider (`scripts/manual-overrides.ts`, #58-bis): trio
+  `promptCacheKeyMode: "enabled"`, three ids `supportsMidConvoToolAdditions:
+  true`, each note carrying the 2026-12-22 probe record with URL+date — on
+  `src/nan-catalog-overrides.ts` and the hand-synced snapshot
+  (`src/nan-catalog.generated.ts`, no generator in this repo, PE-003).
+  AC1–AC3 asserted by the new `test/catalog-111-flags.test.ts` (exact trio,
+  exact three ids, absence on the other 22 ids, twins absent, deepseek-v4-pro
+  pin untouched, overrides ≡ snapshot). Sanitizer untouched (no
+  `prompt_cache_key` strip exists, PE-002). O1/O2/O7 verified. Next: P3.
 
 ## Next
 
-Paste triage + relay bootstrap.
+P3 — `refreshModels` / `modelsRefreshedAt` wiring in the server facet.
 
 ## References
 

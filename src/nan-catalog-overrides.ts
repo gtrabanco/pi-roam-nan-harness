@@ -111,6 +111,22 @@ export interface ManualModelOverride {
 	 */
 	midConvoSystemMessages?: boolean;
 	/**
+	 * Per-model `compat.supportsMidConvoToolAdditions` (pi-ai 1.11.0, issue #3).
+	 * pi-ai keeps tool definitions added mid-conversation in place (transcript
+	 * tools `"additions"`) only when BOTH this flag and
+	 * `supportsMidConvoSystemMessages` are true. Declared only for the ids the
+	 * #58-bis battery measured (port: pi-nan-provider's 2026-12-22 live probe) —
+	 * an unmeasured id leaves the key absent.
+	 */
+	midConvoToolAdditions?: boolean;
+	/**
+	 * Per-model `compat.promptCacheKeyMode` (pi-ai 1.11.0, issue #3). `"enabled"`
+	 * makes pi-ai send `prompt_cache_key` alongside the control blocks whenever
+	 * caching is active. Declared only where the ported measurement recorded the
+	 * gateway accepting the key with cached_tokens reported — the Claude trio.
+	 */
+	promptCacheKeyMode?: "enabled";
+	/**
 	 * Per-model `compat.cacheControlFormat`, applied over NAN_COMPAT
 	 * (pi-ai 1.11.0 prompt-cache compat). `"anthropic"` makes pi-ai's
 	 * request path emit `cache_control` content blocks (the system prompt,
@@ -221,6 +237,15 @@ const STEERING_THINKING_MAP = { xhigh: "xhigh", max: "max" };
  * that were already ON before that run, so their provenance names all three
  * sources — the #58 probe, this one and upstream.
  */
+/**
+ * The #58-bis measurement record, ported verbatim from pi-nan-provider's
+ * manual overrides (issue #3, S2/S2a): the three ids the battery measured and
+ * the cached-token counts it recorded. Nothing here is re-run in this unit
+ * (D3: no probe run) — the declaration carries the on-record measurement.
+ */
+const MID_CONVO_TOOL_ADDITIONS_NOTE =
+	" supportsMidConvoToolAdditions true (#58-bis, owner-approved live probe 2026-12-22): with a tool-free opening turn answered 200, the follow-up turn carrying first tool definitions answered 200 and the model emitted tool_calls, and the earlier tool_call+tool-result replay kept its prefix cache (deepseek-v4-flash 1024/1359 cached, qwen4-35b-a3b 1280/1631) — pi-ai keeps tool additions in place mid-conversation when BOTH supportsMidConvoSystemMessages and this flag are true.";
+
 const MID_CONVO_PROBE_2026_12_11 =
 	"supportsMidConvoSystemMessages true: re-verified live on 2026-12-11 (issue #59, the issue #58 §2 battery; reduced size, with the growth §3 requires where the backend reported no cache at ~470 tokens) — the IN-PLACE shape answered 200 and was never worse than the collapsed form on this model, which is the acceptance criterion for a kept ON value.";
 
@@ -265,12 +290,15 @@ const LARGER_MODELS: Record<string, ManualModelOverride> = {
 		maxTokens: 131_000,
 		reasoningEffortValues: [...FULL_EFFORT_LADDER],
 		thinkingLevelMap: { ...FULL_THINKING_MAP },
+		// #58-bis measured id (deepseek-v4-flash, qwen4-35b-a3b, qwen4-max).
+		midConvoToolAdditions: true,
 		note:
 			"Qwen4 Max, Alibaba's Qwen 4 flagship, documented in https://nan.builders/docs/models (checked 2026-11-17) and listed by the live GET https://api.nan.builders/v1/models (checked 2026-11-17); models.dev provider nan does not list it." +
 			LIVE_LIMITS_NOTE +
 			" 1,000,000 context / 131,000 max output, which is what the gateway enforces (the card's '131K' is that same ceiling, written rounded). contextWindow 1,000,000: the card says '1M token context' and both first-party vendor entries on models.dev (vercel/alibaba/qwen4-max and openrouter/qwen/qwen4-max) say 1,000,000 — the smaller of that and NaN's 1M = 1,048,576 convention (https://nan.builders/docs/pi), the same rule qwen3.8-max follows. maxTokens 131,000: the card says 'Max answer 131K tokens' and the reasoning section says 'max_tokens bounds the total, reasoning plus answer, up to 131,000' — the gateway's own number, which the live endpoint reports, so no rounding is applied in either direction. input text+image and reasoning true per the card. Reasoning: the card says 'reasoning_effort: none turns it off · minimal to max', and the reasoning section repeats that none turns it off on this model, so reasoningEffortValues declares the documented ladder and thinkingLevelMap { off: 'none' } supplies the off switch when pi maps reasoning:'off' to undefined." +
 			LARGER_MODEL_NOTE_SUFFIX +
-			MID_CONVO_PROBE_2026_12_11,
+			MID_CONVO_PROBE_2026_12_11 +
+			MID_CONVO_TOOL_ADDITIONS_NOTE,
 	},
 	"hy4-flash": {
 		name: "Hy4 Flash",
@@ -380,6 +408,8 @@ const QWEN4_35B_A3B: ManualModelOverride = {
 		xhigh: "xhigh",
 		max: "max",
 	},
+	// #58-bis measured id.
+	midConvoToolAdditions: true,
 	note:
 		"Qwen4 35B A3B (the Qwen 4 small MoE: 35B total, 3B active per token), documented in https://nan.builders/docs/models#qwen4-35b-a3b (checked 2026-12-04) and listed by the live GET https://api.nan.builders/v1/models (checked 2026-12-04); models.dev provider nan does not list it, so it enters as a manual-only entry. " +
 		"contextWindow 262,144: the card's Context row says '262K tokens' and its modalities row repeats '262K token context'; the third-party models.dev row nano-gpt qwen/qwen4-35b-a3b reports 262,144 for the same open-weight model, while the vercel/kilo rows claiming 1M describe other deployments and are not used. " +
@@ -387,7 +417,8 @@ const QWEN4_35B_A3B: ManualModelOverride = {
 		"input text+image per the card ('Vision (image input)'). reasoning true and thinkingLevelMap { off: 'none', minimal: 'none' }: the card says 'Reasons by default (reasoning_effort: none turns it off)' and the reasoning section repeats 'To turn reasoning off, send reasoning_effort: none (or enable_thinking: false)', so `thinking: off` reaches the gateway as reasoning_effort 'none'. The `minimal` entry follows the qwen3.6/gemma4 contract row ('minimal turns it off too') — the same Qwen 4 reasoning family — carried into the map pi reads for every level (issue #99 advisory A1's resolution rule), so a `minimal` request reaches the gateway as `none` instead of the literal alias. reasoningEffortValues declares the full ladder because the live GET https://api.nan.builders/v1/models (checked 2026-12-11) publishes exactly it for this model (none, minimal, low, medium, high, xhigh, max) with `supports_none_reasoning_effort: true`; the card's 'not in the table below yet' note only means the docs had not caught up. " +
 		"Billing: the card's Billing row reads 'no counter · credits on packs only' and it is 'included in your membership like gemma4', so it is billed like the standard models, not as a larger model. " +
 		"supportsMidConvoSystemMessages stays on the catalog default true: probed live on 2026-12-04 with the issue #58 §2 battery (4 calls on a ~3k-char head and 4 on a ~90k-char head) — the IN-PLACE shape answered 200 with cached prompt tokens 512/624 (small) and 17,152/17,318 (large) against COLLAPSE's 256/624 and 17,152/17,318, so it is accepted and never worse than the collapsed form." +
-		LARGER_MODEL_NOTE_SUFFIX,
+		LARGER_MODEL_NOTE_SUFFIX +
+		MID_CONVO_TOOL_ADDITIONS_NOTE,
 };
 
 /**
@@ -422,7 +453,9 @@ const SEVEN_NEW_MODEL_NOTE_PREFIX =
  * no other model declares them.
  */
 const PROMPT_CACHE_NOTE =
-	" promptCache { short: 300, long: 3600 }, cacheControlFormat 'anthropic' and supportsLongCacheRetention true: the card's Caching row states 'Prompt caching with cache_control content blocks (5-minute default, or ttl 1h)', which is the documented evidence for the 300s short tier and the 3600s long tier (https://nan.builders/docs/models, checked 2026-12-11). pi-ai's getCompatCacheControl emits cache_control on the system prompt, last tool and last conversation message only when cacheControlFormat is 'anthropic', and adds ttl:'1h' + prompt_cache_retention:'24h' only when supportsLongCacheRetention is true and the request runs at long retention; the Claude trio is the only family whose card documents the ttl 1h option, so no other catalog model declares any of these keys.";
+	" promptCache { short: 300, long: 3600 }, cacheControlFormat 'anthropic' and supportsLongCacheRetention true: the card's Caching row states 'Prompt caching with cache_control content blocks (5-minute default, or ttl 1h)', which is the documented evidence for the 300s short tier and the 3600s long tier (https://nan.builders/docs/models, checked 2026-12-11). pi-ai's getCompatCacheControl emits cache_control on the system prompt, last tool and last conversation message only when cacheControlFormat is 'anthropic', and adds ttl:'1h' + prompt_cache_retention:'24h' only when supportsLongCacheRetention is true and the request runs at long retention; the Claude trio is the only family whose card documents the ttl 1h option, so no other catalog model declares any of these keys." +
+	" promptCacheKeyMode 'enabled' (pi-ai 1.11.0, issue #3): pi-ai sends prompt_cache_key whenever caching is active once the key is 'enabled' (openai-completions.js:514-518), and the gateway accepted the key with cached_tokens reported — measured 2026-12-22 on deepseek-v4-flash and qwen4-35b-a3b, ported from pi-nan-provider #58-bis, owner-approved live probe 2026-12-22.";
+
 
 /**
  * The three GPT models share their reasoning contract (`none`/`minimal` → low,
@@ -556,6 +589,7 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 		midConvoSystemMessages: true,
 		cacheControlFormat: "anthropic",
 		supportsLongCacheRetention: true,
+		promptCacheKeyMode: "enabled",
 		promptCache: { short: 300, long: 3600 },
 		note:
 			"Claude Haiku 5.5, Anthropic's fast Claude model; a NaN chat model " +
@@ -582,6 +616,7 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 		midConvoSystemMessages: true,
 		cacheControlFormat: "anthropic",
 		supportsLongCacheRetention: true,
+		promptCacheKeyMode: "enabled",
 		promptCache: { short: 300, long: 3600 },
 		note:
 			"Claude Sonnet 5.5, Anthropic's Claude model for agents and coding; a NaN chat model " +
@@ -607,6 +642,7 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 		midConvoSystemMessages: true,
 		cacheControlFormat: "anthropic",
 		supportsLongCacheRetention: true,
+		promptCacheKeyMode: "enabled",
 		promptCache: { short: 300, long: 3600 },
 		note:
 			"Claude Opus 5.5, Anthropic's most capable Claude model; a NaN chat model " +
@@ -802,12 +838,14 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 		maxTokens: 393_216,
 		reasoningEffortValues: ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
 		thinkingLevelMap: { off: "none", xhigh: "xhigh", max: "max" },
+		midConvoToolAdditions: true,
 		note:
 			"contextWindow 1,048,576: NaN docs state '1M token context' for this model (https://nan.builders/docs/models, checked 2026-11-17). models.dev lists 1,000,000, a rounded form of the same window; the docs value is authoritative (maintainer instruction: docs win over models.dev, which a user updates later). " +
 			"input includes image: NaN serves the Vision-Exp variant ('takes images as input', https://nan.builders/docs/models; the image_url content-parts in https://nan.builders/openapi.json list deepseek-v4-flash among the vision models). models.dev provider nan also lists text+image, so this stays a pin for the vision capability rather than a divergence. " +
 			"maxTokens 393,216 per the live GET https://api.nan.builders/v1/models (checked 2026-12-04) and the NaN OpenAPI description of max_output_tokens ('lowered to ... 393216 on deepseek-v4-flash'). History: issue #20 pinned 32,768 on 2026-10-02 because the gateway answered 403 permission_error above ~256k (256,000 → 200; 262,143 → 403). That ceiling was LIFTED: re-measured 2026-12-04 with max_tokens 393,216 and a one-line prompt, the gateway answered HTTP 200 (11 total tokens, finish_reason stop), so the old pin only capped the model's output at a fraction of what it now accepts. The live endpoint wins at runtime anyway; this value keeps the offline snapshot in line with it. " +
 			"reasoningEffortValues: the docs say 'none turns it off · minimal to max' and the contract table says the other values 'steer how much it reasons. They are hints the model follows, not hard caps' (https://nan.builders/docs/models#controlling-reasoning, checked 2026-11-17), so the documented ladder is declared. The measurement behind issue #16 stays the load-bearing fact and is unchanged: only \"none\" suppresses reasoning (0 reasoning tokens with a full answer; `low` 57, omitted 63, `minimal` 109 — re-probed live 2026-10-14), which is why thinkingLevelMap.off is \"none\". " +
-			'thinkingLevelMap { off: "none" } (issue #16, measured 2026-09-27): when pi maps reasoning:"off" to reasoningEffort:undefined, the thinkingLevelMap.off="none" supplies the effort so the gateway receives reasoning_effort:"none" and does NOT enter runaway reasoning mode.',
+			'thinkingLevelMap { off: "none" } (issue #16, measured 2026-09-27): when pi maps reasoning:"off" to reasoningEffort:undefined, the thinkingLevelMap.off="none" supplies the effort so the gateway receives reasoning_effort:"none" and does NOT enter runaway reasoning mode.' +
+			MID_CONVO_TOOL_ADDITIONS_NOTE,
 	},
 	"glm5.3-flash": {
 		name: "GLM 5.3 Flash",
