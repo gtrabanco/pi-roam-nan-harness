@@ -303,6 +303,12 @@ relay-next: create .agentic-workflow/relays/3-pi-111-parity/ (charter → docs/f
   exit 0 · PASS (5/5 phases) · fingerprint dc8f4a59.
 - **G1** — 2026-12-24, GATE-RAN `unit-doc 3-pi-111-parity validate` · exit 0 ·
   ok:true (post-ledger pass recorded after P1 paste).
+- **E1** — 2026-12-24, `bun scripts/local-gate.ts --json <tmp>` (tree as found,
+  D4 base proof) · exit 0 · pass, 2/2 steps (check + test).
+- **P1** — 2026-12-24 05:5x, D4 commit-first: Bun migration `2f78527`,
+  bootstrap `323a3be`, substrate `5cb26fd`, unit docs `3601f3d` (gate green
+  before each, E1's run is the receipt for the migration set) — next: relay
+  bootstrap, P2.
 
 ## Next
 
