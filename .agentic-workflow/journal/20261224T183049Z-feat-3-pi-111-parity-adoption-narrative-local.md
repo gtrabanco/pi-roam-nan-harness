@@ -1,0 +1,5 @@
+## 2026-12-24T18:30:49Z — feat/3-pi-111-parity-adoption — narrative
+- **Commits:** 24 (`623a1afb…127310c8`)
+- **Files:** 96 files
+- **Summary:** Discipline turn on the 3-pi-111-parity lane, no code — journaled the Bun-migration session, forge-verified PR #4 (Closes #3) OPEN with mergedAt null, and left the tree clean. The lane's engineering work (21 commits: scaffold, Bun migration with the bun-compat patcher, unit 3 pi-ai 1.11.0 parity — promptCacheKeyMode, supportsMidConvoToolAdditions, live refreshModels + Settings row — REVIEW-PASS) plus the separate web-session work on main (peer ^1.10.0, web-facet fixes, useState fix + page e2e, inline media, tool cards, /nan-usage, rail usage section) is already committed; nothing rides uncommitted.
+- **Next:** PR #4 (Closes #3) is OPEN awaiting the owner's /audit-pr and merge. Five changeset fragments pending the next bun run release. After merge: re-run /discover-repository-state against the post-merge HEAD (covers 2026-12-24-01 must move) and update AGENTS.md's command list to the Bun forms.
