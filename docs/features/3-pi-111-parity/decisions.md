@@ -15,3 +15,17 @@ D5 | 2026-12-24 | decision | Q5 | human-owner | ASK form turn 78cffa63 | member 
 
 - [2026-12-24] The catalog sync stays hand-to-machine (no generator script in this repo): overrides entries are mirrored onto `src/nan-catalog.generated.ts` exactly as unit 01 did. Correctable by adding a generator later.
 - [2026-12-24] D1 anotada cross-unit: the parity-first ordering binds future parity units too; its owner-doc promotion (ROADMAP objectives line) rides this unit's docs step.
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | test/server.test.ts | P3 | 2026-12-24 | execute-phase | P3's task names `test/server.test.ts` as its validator: the refresh cases (200 merge stamps `refreshed { at }`, failure keeps `never`) land beside the existing catalog case (pre-freeze create)
+justification | test/catalog-111-flags.test.ts | P2 | 2026-12-24 | execute-phase | P2's task names a catalog-shape test asserting the ported 1.11.0 compat flags; it landed as its own case file beside the catalog-prompt-cache case (pre-freeze create)
+```
+
+- **P3-1 — refresh member shape.** `modelsRefreshedAt` derives from a stored stamp
+  (`gtrabanco.nan.refresh`, `{ at }`) and the credential: `none` without a key,
+  `never` until a merge lands, `refreshed { at }` after. A failed refresh keeps
+  the last stamp (no rollback of a real timestamp) and drops the live overlay,
+  so the snapshot stands; the method refuses with the plugin's `refreshFailed`
+  message. `refreshUnsupported` is retired with `NO_REFRESH`.
