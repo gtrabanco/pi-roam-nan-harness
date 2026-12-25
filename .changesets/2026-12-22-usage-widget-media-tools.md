@@ -1,3 +1,7 @@
+---
+type: feature
+---
+
 # 2026-12-22 usage-widget-media-tools
 
 - The kind's Settings face: a usage widget (credits, tokens in/cache share/out, requests) fed by `GET /v1/usage` with the stored key, and a Manage **Refresh** (`refreshUsage({ days })`) writing the snapshot per provider thing.
