@@ -16,6 +16,7 @@ import {
 	usageWindow,
 } from "../nan-usage.ts";
 import { type Credential, hasKey } from "./credentials.ts";
+import { isObject } from "../value-utils.ts";
 
 /** Nothing read yet. */
 const EMPTY: Static<typeof UsageSnapshot> = {
@@ -26,10 +27,32 @@ const EMPTY: Static<typeof UsageSnapshot> = {
 
 /** The kind's usage value per provider thing (`gtrabanco.nan.usage`). */
 export const Usage = nanProviderPlugin.thingValue(NanModels, "usage", {
-	version: 1,
+	version: 2,
 	schema: UsageSnapshot,
 	empty: EMPTY,
+	migrate: migrateUsageSnapshotV1,
 });
+
+/**
+ * Version 1 stored the same shape before `credits.modelLimits` and `byDay`
+ * entered the contract; both are optional, so an old row migrates as-is and
+ * the missing sections simply read as `undefined` (the class-4 breakage in
+ * log 2026-12-24 — a v1 fingerprint change without a bump — parked the whole
+ * provider thing). Unknown rows keep every field still valid for v2.
+ */
+export function migrateUsageSnapshotV1(old: unknown): Static<typeof UsageSnapshot> {
+	if (!isObject(old)) return { ...EMPTY };
+	const { status, at, days, totals, credits, byModel } = old as Partial<Record<keyof Static<typeof UsageSnapshot>, unknown>>;
+	const v2: Static<typeof UsageSnapshot> = {
+		status: status === "ok" || status === "noKey" ? status : "failed",
+		at: (typeof at === "number" ? at : 0) as EpochMs,
+		days: typeof days === "number" && days >= 1 && days <= 90 ? days : DEFAULT_DAYS,
+	};
+	if (isObject(totals)) v2.totals = totals as Static<typeof UsageSnapshot>["totals"];
+	if (isObject(credits)) v2.credits = credits as Static<typeof UsageSnapshot>["credits"];
+	if (Array.isArray(byModel)) v2.byModel = byModel as Static<typeof UsageSnapshot>["byModel"];
+	return v2;
+}
 
 /** The window's default length and the per-model breakdown's cap. */
 const DEFAULT_DAYS = 30;
