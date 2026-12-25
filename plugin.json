@@ -1,7 +1,7 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "gtrabanco.nan",
-	"version": "1.11.1",
+	"version": "1.11.2",
 	"title": "NaN provider",
 	"description": "NaN Builders (api.nan.builders) as a Pi Roam model provider: its catalog with measured facts and its image models.",
 	"requires": [
