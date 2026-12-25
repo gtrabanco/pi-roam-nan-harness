@@ -128,6 +128,8 @@ jobs:
               echo "STAMPED_VERSION=${STAMPED_VERSION}" >> "$GITHUB_ENV"
 
          - name: Publish if version changed
+           env:
+              NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
            run: |
               PACKAGE_NAME=$(bun -e "console.log(require('./package.json').name)")
               LOCAL_VERSION=$(bun -e "console.log(require('./package.json').version)")
@@ -141,8 +143,16 @@ jobs:
 
               echo "Publishing $PACKAGE_NAME@$LOCAL_VERSION (registry has $PUBLISHED_VERSION)..."
 
-              # Publicamos usando el CLI de npm a través de bunx para usar OIDC nativo
-              bunx npm@latest publish --access public
+              # Publicamos usando el CLI de npm a través de bunx.
+              # Auth: Trusted Publishing (OIDC, requiere el Trusted Publisher configurado en npmjs.com)
+              # o el token del repo en el secreto NPM_TOKEN.
+              if [ -n "${NPM_TOKEN:-}" ]; then
+                echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
+                bunx npm@latest publish --access public
+                rm -f ~/.npmrc
+              else
+                bunx npm@latest publish --access public
+              fi
 
               # Crear tag de Git de forma local y subirlo
               git tag "v$LOCAL_VERSION"

@@ -25,7 +25,6 @@ if (read(piRoamCode).includes('import { findPackageJSON } from "node:module";'))
 	const original = read(piRoamCode);
 	const walk = `
 // findPackageJSON: Bun (<=1.5) lacks node:module's (oven-sh/bun#23898); this walk answers as Node's does.
-import { fileURLToPath } from "node:url";
 function findPackageJSON(specifier, base) {
 	const spec = specifier instanceof URL ? specifier.href : String(specifier);
 	let from;
@@ -39,8 +38,7 @@ function findPackageJSON(specifier, base) {
 		} catch {
 			return undefined;
 		}
-	}
-	let dir = resolve(dirname(from));
+	}	let dir = resolve(dirname(from));
 	for (;;) {
 		const candidate = join(dir, "package.json");
 		if (existsSync(candidate)) return candidate;
@@ -49,12 +47,21 @@ function findPackageJSON(specifier, base) {
 		dir = parent;
 	}
 }`;
-	// The fresh module imports `dirname, join` from node:path: the walk adds `resolve` beside them.
+	// The walk needs `existsSync` and `resolve` beside the module's own imports: imports go at the top (bun's
+	// compiler choked on imports placed after the function that uses them — CI, bun 1.5.0).
 	write(
 		piRoamCode,
 		original
-			.replace('import { findPackageJSON } from "node:module";', walk)
-			.replace('import { dirname, join } from "node:path";', 'import { dirname, join, resolve } from "node:path";'),
+			// Imports first: bun (1.5.0) does not hoist imports placed after the code that uses them.
+			.replace(
+				'import { readFileSync, realpathSync } from "node:fs";',
+				'import { existsSync, readFileSync, realpathSync } from "node:fs";',
+			)
+			.replace(
+				'import { dirname, join } from "node:path";',
+				'import { dirname, join, resolve } from "node:path";\nimport { fileURLToPath } from "node:url";',
+			)
+			.replace(`import { findPackageJSON } from "node:module";`, walk),
 	);
 	patched.push("pi-roam-code.js: findPackageJSON walk");
 }
