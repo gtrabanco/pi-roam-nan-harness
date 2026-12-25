@@ -14,8 +14,8 @@ import { resolveValidatedBaseUrl } from "./base-url.ts";
 /** NaN's usage endpoint path, API-key authed. */
 export const NAN_USAGE_PATH = "/usage";
 
-/** The endpoint rejects windows wider than 90 inclusive days with 400. */
-export const USAGE_TIMEOUT_MS = 10_000;
+/** The read's abort: `/usage`'s cold path aggregates ~10 s (measured 2026-12-25: 9.3–9.7 s on the first hit after ~60 s, ~0.2 s warm), so the read waits well past it. */
+export const USAGE_TIMEOUT_MS = 30_000;
 
 /** A model's usage in the window (one `/usage` row's `totals.by_model` entry). */
 export interface UsageModelTotals {
