@@ -1,6 +1,6 @@
 {
 	"name": "pi-roam-nan-harness",
-	"version": "1.11.2",
+	"version": "1.11.3",
 	"type": "module",
 	"exports": {
 		"./contract": "./contract.ts"

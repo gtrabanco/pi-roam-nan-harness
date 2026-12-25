@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.11.3] - 2026-12-25
+
+### Fixed
+
+- The bun-compat postinstall patch no longer breaks bun 1.5.0 installs: inlined imports moved to the module top so existsSync resolves on CI and consumer installs. (#10)
+
 ## [1.11.1] - 2026-12-25
 
 ### Added
