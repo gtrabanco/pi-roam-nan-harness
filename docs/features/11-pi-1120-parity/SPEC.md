@@ -142,6 +142,11 @@ One row per acceptance criterion: what was run, exit status/digest, observed out
 
 | AC | What was run | Exit / digest | Output (≤2 lines) | Verified-by |
 |---|---|---|---|---|
+| AC1 | `rg '"version"' node_modules/@earendil-works/pi-roam/package.json node_modules/@earendil-works/pi-ai/package.json` and `bun run typecheck` | exit 0 · 1.12.0 twice | pi-roam 1.12.0, pi-ai 1.12.0; typecheck exit 0 | leg 2 (2026-12-28) |
+| AC2 | `bun test --timeout 60000 ./test/server.test.ts` (kit's `thinkingLevels` case + the new catalog-map assertion) | exit 0 · 12 pass, 1 skip, 0 fail | kind pinned `version: 2` (contract.ts:149); every `modelInfo` row's thinkingLevels equals `getSupportedThinkingLevels(model)`, ordered per `THINKING_LEVELS` | leg 2 (2026-12-28) |
+| AC3 | `rg -c 'promptCacheKeyMode|supportsMidConvoToolAdditions' src/nan-catalog-overrides.ts` and `rg 'sessionAffinity|sendSessionAffinityHeaders' src/` | 8 (unchanged pre/post) · 0 | the trio's flags + three ids survive verbatim; no new compat flag in `src/` | leg 2 (2026-12-28) |
+| AC4 | `rg '"version"' package.json plugin.json` and `ls .changesets/` | exit 0 · 1.12.0 twice | both stamped 1.12.0 by `release --pi-align 1.12.0 --confirm-pi-align`; `.changesets/` holds README only (fragment consumed), CHANGELOG `[1.12.0]` | leg 2 (2026-12-28) |
+| AC5 | `bun run check` (fnm Node 26.15.1) and `bun run test` (unit bun + page node register, Chromium) | exit 0 · unit 38 pass + 1 skip, page 13 pass | `bun run check` 0 errors (2 pre-existing plugin-check warnings); `bun run test` exit 0 | leg 2 (2026-12-28) |
 
 ## Progress log
 
@@ -154,6 +159,7 @@ One entry per step taken. Format exactly:
 2026-12-28 01:40 — leg 2 — P1 green: test/web-settings.test.tsx rewritten as 13 componentPage cases (real Chromium; the provider made by the page's person for Manage, a viewer for the widget-tick gate, refresh refusal via page.calls.refuse) + test/web-settings.node.ts (seeds: credential, usage snapshot, refresh stamp) + test/web-settings.server.ts (builtIns copy root, since the component server's default built-in root refuses the plugin's API imports as outside its root); test:page/test:node switch to the node testing/register runner; CI installs Chromium; path-protection records (D4) added → 13 page pass (node register, Chromium), 37 unit pass + 1 skip (bun), bun run check exit 0 + bun lint 0 — next: P2 kind v2 (contract.ts version: 2, thinkingLevels assertion, AC2/AC3)
 2026-12-28 01:55 — leg 2 — P2: contract.ts NanModels version 1 → 2 (ModelProvider v2); added the AC2/AC3 assertion tying each modelInfo row's thinkingLevels to getSupportedThinkingLevels of its own catalog model (ordered, each once) → contract.ts:149 + test/server.test.ts (12 pass, 1 skip; v1 kind no longer refused) — next: P3 release stamp (changeset + release --pi-align 1.12.0) then P4 gate
 2026-12-28 02:05 — leg 2 — P3: feature fragment for #11 written and consumed; release --pi-align 1.12.0 --confirm-pi-align stamped package.json + plugin.json to 1.12.0, CHANGELOG.md section added, .changesets/ empty (README only) → CHANGELOG.md @ [1.12.0] + package.json/plugin.json 1.12.0 — next: P4 gate at the unit head + evidence rows
+2026-12-28 02:20 — leg 2 — P4: full gate at the unit head green (check exit 0 under fnm Node 26.15.1; test: unit 38 pass + 1 skip, page 13 pass on the node register); Evidence rows AC1–AC5 written → bun run check + bun run test @ 9da53e1 (+ this docs commit) — next: fresh-context final review, then the close-out ladder (push, PR Closes #11, /review-change receipt at head, relay check PASS, State: Complete)
 ## Next
 
 The triaged steps are implement + evidence only (trivial scope elsewhere; release
