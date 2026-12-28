@@ -6,6 +6,12 @@
 > `repository-state@1` contract; only `/resolve-repository-state` may replace a
 > frozen fact or an accepted decision.
 >
+> Resolved 2026-12-28 by `/resolve-repository-state` under the unit
+> `13-pi-provider-core-adoption` (contradiction C-01): the pi-line version
+> policy retired from the publish workflow and the release CLI, the devDep kit
+> raised to 1.12.0 with the core exact-pinned, the peer-law row rewritten in
+> `AGENTS.md`; facts F-02 and F-10 re-frozen against the tree at HEAD.
+>
 > This replaces the 2026-12-24 bootstrap seed. Facts were verified against the
 > working tree at HEAD `0f339a6` on 2026-12-24; the tree was dirty at
 > observation (F-09, Q-01). Freshness inputs: `covers-through` 2026-12-24, every
@@ -15,19 +21,19 @@
 
 | Field | Value |
 |---|---|
-| Snapshot ID | 2026-12-24-01 |
-| Source revision | 0f339a64fc4d49d90680cb36a1a444e08c0f7d77 |
+| Snapshot ID | 2026-12-28-02 |
+| Source revision | 94a1c7a2348df802a877055404cdb966b614c8ee |
 | Status | frozen |
-| Covers through | 2026-12-24 |
-| Created at | 2026-12-24 |
-| Created by | discover-repository-state |
+| Covers through | 2026-12-28 |
+| Created at | 2026-12-28 |
+| Created by | resolve-repository-state |
 
 ## Repository facts
 
 | ID | Statement | Evidence | Status |
 |---|---|---|---|
 | F-01 | Package `pi-roam-nan-harness` v1.11.0 — ESM (`type: module`), license MIT; Pi Roam plugin id `gtrabanco.nan` v1.11.0, title "NaN provider", requires pi.transcript, pi.files, pi.sessions, pi.environments, pi.coding. | `package.json:2-4,27`; `plugin.json:3-7` | frozen |
-| F-02 | Toolchain: bun 1.5.0 runs the scripts; Node engines floor `>=26.15.1`; exact devDependency pins (`@biomejs/biome` 2.3.5, `@earendil-works/pi-roam` 1.11.0, `typescript` 7.1.1-rc, `@types/node` 22.19.19); peerDependency `@earendil-works/pi-roam` `^1.10.0`. | `package.json:8-10,28-39`; command `bun --version` → 1.5.0 (2026-12-24) | frozen |
+| F-02 | Toolchain: bun 1.5.0 runs the scripts; Node engines floor `>=26.15.1`; exact devDependency pins (`@biomejs/biome` 2.3.5, `@earendil-works/pi-roam` 1.12.0, `typescript` 7.1.1-rc, `@types/node` 22.19.19); peerDependency `@earendil-works/pi-roam` `^1.10.0`, the range the consumed `pi-provider-core` 1.12.1 is verified against (core peers on `^1.11.0`); runtime dependencies `pi-provider-core` 1.12.1 + `typebox` 1.3.27 exact. | `package.json:8-10,28-45`; `node_modules/pi-provider-core/package.json` peerDependencies; 2026-12-28 resolve-repository-state | frozen |
 | F-03 | Verification gate: `bun run check` = `bun run typecheck` (`bunx tsc -p .`) + `bun lint --max-warnings 0 .` + `pi-roam plugin check .`; `bun run test` = `test:unit` (`bun test --timeout 60000 ./test/*.test.ts`) then `test:page` (`bun test --timeout 60000 ./test/*.test.tsx`); also `test:node`, `build`, `format`, `probe-prompt-cache`, `changeset`, `release`, `postinstall`/`patch:bun-compat`. | `package.json:11-25`; `AGENTS.md:103-111` | frozen |
 | F-04 | Gate run on 2026-12-24 with fnm Node 26.15.1 prepended to PATH: `bun scripts/local-gate.ts --json <file>` → verdict pass, 2 of 2 steps; check step exit 0 (typecheck + lint + plugin check); test step exit 0 — unit 27 pass + 1 skipped of 28 ran, page 10 pass of 10 ran. | command `PATH=$HOME/.local/share/fnm/node-versions/v26.15.1/installation/bin:$PATH bun scripts/local-gate.ts --json <file>` → pass (2026-12-24) | frozen |
 | F-05 | Test layout: five unit suites (`test/catalog-prompt-cache.test.ts`, `test/inline-media.test.ts`, `test/media.test.ts`, `test/sanitizer-cache.test.ts`, `test/server.test.ts`), one page suite (`test/web-settings.test.tsx`), Bun preload `test/locks-polyfill.ts` via `bunfig.toml [test] preload`; node fallback route `bun run test:node` (unit suite only). | `test/` listing (2026-12-24); `bunfig.toml:3-4`; `package.json:18-20` | frozen |
@@ -35,7 +41,8 @@
 | F-07 | Docs substrate present: `AGENTS.md` (documentation map, project charter, commands, inviolable rules); `docs/ROADMAP.md` (features 01 and 02 `done`; fixes table empty); `docs/features/01-nan-prompt-cache-compat/` (SPEC.md, decisions.md, review.md); `docs/features/02-nan-usage-widget/SPEC.md`; both `_TEMPLATE/SPEC.md`; `docs/fix/README.md`; `docs/architecture/ARCHITECTURE.md` and `ARCHITECTURAL_INVARIANTS.md`; `docs/CAPABILITIES.md`; `docs/workflow/` (10 files incl. FEATURE_MAP, VERIFICATION_CRITERIA, TEST_ECONOMY, BOUNDARY_ENFORCEMENT); `docs/LOGS.md`; `docs/pre-spec/2026-12-22-nan-prompt-cache-compat.md`. | `find docs -type f` listing (2026-12-24); `docs/ROADMAP.md:11-22` | frozen |
 | F-08 | Git: branch `main` in sync with `origin/main` at HEAD `0f339a6` (2026-12-23 19:12:31 +0000, "docs(log): usage chip follow-up session log"); remote `origin` = `git@github.com:gtrabanco/pi-roam-nan-harness.git`. | `git status -sb`; `git log -3`; `git remote -v` (2026-12-24) | frozen |
 | F-09 | Working tree dirty at HEAD `0f339a6` on 2026-12-24: 32 tracked files modified (incl. `contract.ts`, `package.json`, `server.ts`, `src/web/usage.tsx`, other src modules, tests, `README.md`, `biome.json`, `.gitignore`, `.github/workflows/publish.yml`), 1 deleted (`package-lock.json`), 23 untracked paths (bootstrap: `AGENTS.md`, `docs/*`, `.agentic-workflow/`, `.gitattributes`, `LICENSE`, `.github/` templates; plus `bunfig.toml`, `scripts/local-gate.ts`, `scripts/patch-bun-compat.ts`, `test/locks-polyfill.ts`). Modified source files carry mtime 2026-12-23 22:28; bootstrap files 2026-12-24 01:24-01:41. | `git status --porcelain` → 32 M, 1 D, 23 ?? (2026-12-24); file mtimes | frozen |
-| F-10 | CI and release: sole workflow `.github/workflows/publish.yml` is a manual `workflow_dispatch` publish pipeline (inputs version, version_mode, pi_align, confirm_pi_align, skip_changesets); `.changesets/` holds 5 pending fragments dated 2026-12-22/23 plus `README.md`; `bun run changeset` = `bun scripts/add-changeset.ts`; `bun run release` = `bun scripts/release.ts`. | `.github/workflows/publish.yml:1-25`; `.changesets/` listing; `package.json:22-23` | frozen |
+| F-02a | Peer-compatibility law row in `AGENTS.md` rewritten by unit 13 (2026-12-28): the published plugin keeps working against the declared peer range (`@earendil-works/pi-roam ^1.10.0`) — the pi-roam line the consumed `pi-provider-core` release is verified against; the former "N-1 minor of the Pi Roam peer" wording is retired with the pi-line version policy. | `AGENTS.md:150`; 2026-12-28 resolve-repository-state | frozen |
+| F-10 | CI and release: sole workflow `.github/workflows/publish.yml` is a manual `workflow_dispatch` publish pipeline (inputs version, version_mode, skip_changesets — the `pi_align`/`confirm_pi_align` inputs and the pi-line version policy are retired 2026-12-28 with unit 13); `scripts/release.ts` takes `--auto`/`--breaking`/`--version` (no `--pi-align`); `.changesets/` holds `README.md` only after the v1.11.3 release; `bun run changeset` = `bun scripts/add-changeset.ts`; `bun run release` = `bun scripts/release.ts`. | `.github/workflows/publish.yml:1-30`; `scripts/release.ts:26-35`; `.changesets/` listing (2026-12-28); `package.json:22-23` | frozen |
 | F-11 | Agentic-workflow config and hooks: `.pi/agentic-workflow.json5` sets `docRetention.mode` = `archive` and `gitIdentity` (`enforce: commit`; approved name "Gabriel Trabanco Llano", email `1969593+gtrabanco@users.noreply.github.com`, signing allowed); `.agentic-workflow/hooks/` holds secret-scan.sh + secret-scan.ts + secret-scan-allowlist.json, git-identity-check.sh, guard-command.sh, turn-contract.sh, index-sync.sh, fullauto-merge.sh, adapters/, tests/; `.agentic-workflow/path-policy.json` + `path-protection.md`; `.agentic-workflow/decisions/` (README.md, triage-route.json); `.gitattributes` arms 6 merge-driver classes (`docs-generated` + 5 `agentic-shared-*`). | `.pi/agentic-workflow.json5:1-13`; `.agentic-workflow/` listing; `.gitattributes:9,16-21` | frozen |
 | F-12 | Test-economy declaration (`test-economy@1`): gate command `bun run check && bun run test`; preferred runtime bun; fallback runtime node (`bun run test:node`, unit suite only); wall budget none; selective route map none; concurrency allowlist none; coverage baseline none; typecheck command `bun run typecheck`. | `docs/workflow/TEST_ECONOMY.md:18-28` | frozen |
 | F-13 | Node parity: the `pi-roam plugin check` gate step needs Node >= 26.15.1; the shell's default `node` is v26.13.0 while fnm's default is v26.15.1 (`~/.local/share/fnm/node-versions/v26.15.1/installation/bin/node`); the guide records prepending that bin to PATH before the gate. | `package.json:8-10`; `node --version` → v26.13.0; `AGENTS.md:119-122` | frozen |
@@ -105,8 +112,8 @@ Inference must never be promoted to a Repository Fact automatically.
 
 | ID | Frozen fact | New evidence | Reported by | Resolution |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| C-01 | F-02/F-10: devDep kit 1.11.0, no runtime deps, publish workflow carries `pi_align`/`confirm_pi_align` + the pi-line policy | unit 13 P7 (2026-12-28): `package.json` devDep `@earendil-works/pi-roam` 1.12.0, `pi-provider-core` 1.12.1 + `typebox` 1.3.27 dependencies; `.github/workflows/publish.yml` and `scripts/release.ts` swept of `pi_align`/`pi-align` (`rg -c` → 0); `AGENTS.md:150` rewritten | 13-pi-provider-core-adoption / P7 | accepted: facts F-02, F-02a, F-10 re-frozen 2026-12-28; snapshot 2026-12-28-02 |
 
-None recorded: this is the first frozen snapshot; the 2026-12-24 bootstrap seed
-was replaced. Only `resolve-repository-state` resolves a contradiction and
-publishes the next frozen snapshot.
+None recorded: the 2026-12-28 resolve closed C-01 by re-freezing F-02, F-02a and F-10.
+Only `resolve-repository-state` resolves a contradiction and publishes the next
+frozen snapshot.

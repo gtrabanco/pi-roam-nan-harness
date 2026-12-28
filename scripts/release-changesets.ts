@@ -5,9 +5,9 @@
  * A PR that changes code leaves ONE markdown fragment under `.changesets/`
  * and never bumps the version. `npm run release` consumes every pending
  * fragment, stamps `CHANGELOG.md` and moves `package.json` and `plugin.json`
- * per the repo's Pi-Roam-aligned version policy: PATCH by default,
- * MAJOR/MINOR only when re-aligning with a Pi Roam release
- * (`--pi-align x.y.z`) or an explicit breaking change (`--breaking`).
+ * per the version policy: PATCH by default, MAJOR/MINOR only from the
+ * fragment types (`--auto`), an explicit `--breaking`, or a forced
+ * `--version`.
  */
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -93,18 +93,16 @@ export function collectFragments(dir: string): ChangesetFragment[] {
 
 export interface VersionDecision {
 	version: string;
-	mode: "patch" | "auto" | "pi-align" | "breaking" | "forced";
-	piVersion?: string;
+	mode: "patch" | "auto" | "breaking" | "forced";
 }
 
 export interface DecideOptions {
-	piAlign?: string;
 	breaking?: boolean;
 	/** Explicit version override; must be semver and strictly exceed `current`. */
 	forced?: string;
 	/**
 	 * Infer MAJOR.MINOR.PATCH from the fragment types (`--auto`). Explicit
-	 * modes win: forced > pi-align > breaking > auto.
+	 * modes win: forced > breaking > auto.
 	 */
 	auto?: boolean;
 	/** Fragments feeding the auto inference; ignored by the explicit modes. */
@@ -122,9 +120,9 @@ export function compareSemver(a: string, b: string): number {
 }
 
 /**
- * Version decision under the version policy: PATCH is the plugin's own
- * cadence; MAJOR.MINOR move ONLY with Pi Roam (`piAlign`) or a breaking
- * change. pi-align wins when both flags arrive.
+ * Version decision under the version policy: PATCH is the default cadence;
+ * MAJOR/MINOR move on a breaking change, a forced version, or the fragment
+ * types under `--auto`.
  */
 export function decideVersion(current: string, options: DecideOptions): VersionDecision {
 	if (!SEMVER.test(current)) throw new Error(`current version ${current} is not semver`);
@@ -139,20 +137,6 @@ export function decideVersion(current: string, options: DecideOptions): VersionD
 			);
 		}
 		return { version: options.forced, mode: "forced" };
-	}
-
-	if (options.piAlign !== undefined) {
-		if (!SEMVER.test(options.piAlign)) {
-			throw new Error(`--pi-align ${options.piAlign} is not x.y.z semver`);
-		}
-		if (compareSemver(options.piAlign, current) <= 0) {
-			throw new Error(`--pi-align ${options.piAlign} must exceed the current ${current} (never go backwards)`);
-		}
-		return {
-			version: options.piAlign,
-			mode: "pi-align",
-			piVersion: options.piAlign,
-		};
 	}
 
 	if (options.breaking) {

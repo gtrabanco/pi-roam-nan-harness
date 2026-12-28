@@ -3,11 +3,11 @@
 One markdown fragment per PR that changes code. The version is NEVER bumped
 in a PR; `npm run release` consumes all pending fragments, stamps
 `CHANGELOG.md` and moves `package.json` per the AGENTS.md version policy
-(PATCH by default; MAJOR/MINOR only with a Pi Roam realignment via
-`--pi-align` after the re-verification gate, `--breaking`, or `--auto`, which
+(PATCH by default; MAJOR/MINOR only with `--breaking`, `--auto`, which
 infers the bump from the fragment types: any `breaking` → MAJOR, else any
-`feature` → MINOR, else PATCH — explicit flags always win over the
-inference). `plugin.json` carries the same version: `release` moves both.
+`feature` → MINOR, else PATCH — or a forced `--version`; explicit flags
+always win over the inference). `plugin.json` carries the same version:
+`release` moves both.
 
 Create one:
 

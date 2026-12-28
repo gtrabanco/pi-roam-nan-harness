@@ -335,7 +335,7 @@ scenario list, forge-read 2026-12-28) — frozen at triage; `ac-hash:` recorded.
 | O2 | AC2 (issue) | every provenance note survives the regeneration byte-identical | P3 | P3 | executor | note-count diff = 0 | E-row with the count | verified |
 | O3 | AC3 + S1a (issue) | no derived rate value folded; both owed tiers marked | P6 | P6 | executor | the note-count test asserts the owed markers | E-row + test output | verified |
 | O4 | AC4 (issue) | facets render through the core; kind still signs in; no stubs | P5 | P5 | executor | assembled-plugin test run | E-row exit 0 | verified |
-| O5 | AC5 (issue) | CI inputs gone; peer law row updated through resolve-repository-state, no hand edit | P7 | P7 | executor | `rg -c` sweep → 0 + the resolution commit | E-row + commit sha | planned |
+| O5 | AC5 (issue) | CI inputs gone; peer law row updated through resolve-repository-state, no hand edit | P7 | P7 | executor | `rg -c` sweep → 0 + the resolution commit | E-row + commit sha | verified |
 | O6 | AC6 (issue) | attribution header value identity stays this package | P4 | P4 | executor | parity test green | E-row output | verified |
 | O7 | issue risk row | devDep kit pin stays exact (page suite against the real kit) | P1 | P1 | executor | package.json exact `1.12.0` | E-row | verified |
 | O8 | INV-019 (core README) | imports only bare `pi-provider-core` + `/pi-roam`, never a `@earendil-works/pi-ai` subpath | P4 | P4 | executor | `rg '@earendil-works/pi-ai' src/ *.ts *.tsx` → 0 outside the allowed kit devDep usage | E-row | verified |
@@ -436,15 +436,22 @@ The relay-seam line's question is already answered: **relay legs** (owner,
 - **E31** — 2026-12-28, `bun run test:unit` · exit 0 · 59 pass / 1 skip / 0 fail (60 tests, 10 files) · `node --import …/testing/register --test --test-timeout=120000 'test/*.test.ts'` (v26.15.1) 59 pass / 1 skip / 0 fail · `bun run test:page` (Chromium `componentPage`, C1 library root) 13 pass / 0 fail.
 - **E32** — 2026-12-28, the AC3 live reads: `GET https://api.nan.builders/v1/models` with `NAN_API_KEY` → HTTP 200, 27 rows (`gemma4` and `qwen4-35b-a3b` listed, `qwen3.6` absent); `POST https://api.nan.builders/v1/chat/completions` `{model:"qwen3.6"}` → HTTP 400 `The model 'qwen3.6' has been retired and is no longer available. Use 'qwen4-35b-a3b' instead.`; the docs card `https://nan.builders/docs/models` states the 2026-12-23 retirement. The dashboard rate table `https://nan.builders/credits` (checked 2026-12-28) lists 13 models (MiMo V2.6 Flash, DeepSeek V4.1 Flash, Hy4 Flash, GLM 5.3 Flash, Qwen 3.8 Flash, Hy4, DeepSeek V4-Pro, GLM 5.3 full, Qwen4 Max, Kimi K3.1 Pro, Qwen3.8 Max, Qwen4 35B A3B free, Gemma 4 free); the 18-row table of the issue also carries the 3 GPTs and the 3 Claudes, whose rates the credit note publishes (folded as given).
 - **G6** — 2026-12-28, `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 diff-guard --base HEAD` · PASS · `Lines: 203 (+110/-93) · Files: 5 (limit 8)`.
+- **P7** — 2026-12-28, relay leg 7 closed phase P7 (the version-coupled CI and the peer law retired, AC5): `.github/workflows/publish.yml` loses the `pi_align`/`confirm_pi_align` dispatch inputs and the branch that turned them into `--pi-align`/`--confirm-pi-align` plus the refusal gate (the remaining inputs are `version`, `version_mode`, `skip_changesets`; the `version` − `version_mode` selection is unchanged). `scripts/release.ts` drops the `--pi-align`/`--confirm-pi-align` options, the `piAlign` decision input, the `pi-align` mode-note arm and the refusal gate; `scripts/release-changesets.ts` drops the `pi-align` mode from `VersionDecision`/`DecideOptions` and from `decideVersion` (the decision order is now forced > breaking > auto > patch). `AGENTS.md:150`'s peer-law row now reads "the pi-roam line the consumed `pi-provider-core` release is verified against (core 1.12.1 peers on `^1.11.0`, so the range covers it)" — the range itself stays `^1.10.0` (D-09 untouched). `docs/workflow/REPOSITORY_STATE.md` re-frozen through the resolution route (not a hand edit): contradiction C-01 (F-02/F-10 vs the unit's P7 evidence) accepted, F-02 re-frozen (devDep kit 1.12.0, runtime deps `pi-provider-core` 1.12.1 + `typebox` 1.3.27, peer range annotated), F-02a added (the rewritten law row), F-10 re-frozen (workflow inputs, release flags, `.changesets/` holding `README.md` only after v1.11.3), snapshot `2026-12-28-02` at `covers-through` 2026-12-28, source revision `94a1c7a2348df802a877055404cdb966b614c8ee`. `.changesets/2026-12-28-feature-20c9cf57.md` records the engine swap as consumer-visible (AC5/AC6, issue #13); `.changesets/README.md` drops its `--pi-align` line.
+- **E33** — 2026-12-28, `bun lint scripts/release.ts` · exit 0 (`No problems in 52 files`) · `rg -c 'pi_align|confirm_pi_align|pi-align' .github/workflows/publish.yml scripts/release.ts scripts/release-changesets.ts` · exit 1 · no matches (O5 / AC5 validator) · `rg -c 'pi_align|pi-align|INPUT_PI_ALIGN' .github/workflows/publish.yml` → 0.
+- **E34** — 2026-12-28, the release CLI still decides: `bun -e decideVersion` → `--breaking` 2.0.0, `--auto` with a feature fragment 1.12.0, `--version 1.12.0` 1.12.0 (forced), no flags 1.11.4 (patch); a `piAlign` option is answered as a plain patch (the option is gone, not a mode) · `bun run release -- --pi-align 1.13.0` → `TypeError: Unknown option '--pi-align'` (strict parseArgs) · `bun run release -- --dry-run` → the no-pending-changesets refusal (the one fragment is pending, so the refusal branch is the empty-fragment path).
+- **E35** — 2026-12-28, `bun run check` (Node 26.15.1 on PATH) · exit 0 · typecheck 0 · lint `No problems in 52 files` · plugin check no findings (the two package.json warnings pre-exist at HEAD) · `bun run build` exit 0 (`plugin.js 0.54 MB · server.js 2.84 MB · worker.js 3.78 MB · web.js 1.77 MB · contract.js 0.58 MB`).
+- **E36** — 2026-12-28, `bun run test:unit` · exit 0 · 59 pass / 1 skip / 0 fail (60 tests, 10 files) · `bun run test:page` (Chromium `componentPage`, C1 library root) · exit 0 · 13 pass / 0 fail (1 file).
+- **E37** — 2026-12-28, `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 repository-state docs/workflow/REPOSITORY_STATE.md --today 2026-12-28 --json` · exit 0 · `snapshotId 2026-12-28-02` · `coversThrough 2026-12-28` · `verdict fresh` (the re-frozen snapshot is internally consistent).
+- **G7** — 2026-12-28, `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 diff-guard --base HEAD` · result recorded in the relay log for this leg; the change is the two release files, the workflow, the guide row, the frozen ledger, the changeset pair and the unit doc.
 
 ## Next
 
-P7 — retire the version-coupled CI + peer law (AC5): publish.yml
-`pi_align`/`confirm_pi_align` inputs and gates removed; `scripts/release.ts`
-`--pi-align`/`--confirm-pi-align` handling removed; the AGENTS.md peer-row +
-frozen REPOSITORY_STATE fact updated through `resolve-repository-state`
-(validator: `bun lint scripts/release.ts && rg -c 'pi_align|confirm_pi_align|pi-align' .github/workflows/publish.yml scripts/release.ts` → 0).
-P8 open (full gate + both suites + retired-name sweep + attribution test).
+P8 — verification: full gate + both suites green at the unit head; retired
+module names sweep → 0; attribution identity test still green
+(validator: `bun run check && bun run test` exits 0).
+Then the PR + the `/review-change` receipt at the PR head, and the relay
+closeout (`runner relay check 13-pi-provider-core-adoption` → PASS) before
+writing `State: Complete`.
 
 ## References
 
