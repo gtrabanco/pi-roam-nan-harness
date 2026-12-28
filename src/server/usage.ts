@@ -11,7 +11,13 @@
 
 import type { Ctx, EpochMs, IdOf, PiRoamPrincipal, Static } from "@earendil-works/pi-roam/v1";
 import { Secrets, withSecret } from "@earendil-works/pi-roam/v1/server/secrets";
-import { isObject } from "pi-provider-core";
+import {
+	isObject,
+	PROVIDER_ATTRIBUTION_HEADER,
+	providerAttributionEnabled,
+	providerAttributionHeaderValue,
+	resolveValidatedBaseUrl,
+} from "pi-provider-core";
 import {
 	DEFAULT_USAGE_DAYS,
 	fetchUsageReport,
@@ -31,6 +37,13 @@ const EMPTY: Static<typeof UsageSnapshot> = {
 	at: 0 as EpochMs,
 	days: DEFAULT_USAGE_DAYS,
 };
+
+/**
+ * The read's abort: `/usage`'s cold path aggregates ~10 s (measured 2026-12-25:
+ * 9.3–9.7 s on the first hit after ~60 s, ~0.2 s warm), so the read waits well
+ * past it. The core defaults to 10 s — too short for this endpoint.
+ */
+const USAGE_TIMEOUT_MS = 30_000;
 
 /** The kind's usage value per provider thing (`gtrabanco.nan.usage`). */
 export const Usage = nanProviderPlugin.thingValue(NanModels, "usage", {
@@ -99,9 +112,13 @@ export async function refreshUsage(
 		async (bytes) => {
 			try {
 				const apiKey = (JSON.parse(new TextDecoder().decode(bytes)) as { apiKey?: string }).apiKey ?? "";
+				const attribution = providerAttributionEnabled() ? providerAttributionHeaderValue() : undefined;
 				const outcome = await fetchUsageReport({
 					apiKey,
 					window,
+					baseUrl: resolveValidatedBaseUrl(),
+					timeoutMs: USAGE_TIMEOUT_MS,
+					...(attribution ? { attribution: { [PROVIDER_ATTRIBUTION_HEADER]: attribution } } : {}),
 				});
 				return outcome.ok
 					? (usageSnapshotOf(outcome.report, window.days, now()) as Static<typeof UsageSnapshot>)

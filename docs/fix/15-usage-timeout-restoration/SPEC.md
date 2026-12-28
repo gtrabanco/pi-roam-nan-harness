@@ -142,7 +142,7 @@ The unit suite (`bun run test:unit`) carries the fix's regression test (`test/us
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | AC1 (D1 full restore) | the host call passes all three restored options — timeout, base URL, attribution | P1 | P1 | src/server/usage.ts | rg the call names the three options | the AC1 rg row in Evidence | planned |
+| O1 | AC1 (D1 full restore) | the host call passes all three restored options — timeout, base URL, attribution | P1 | P1 | src/server/usage.ts | rg the call names the three options | the AC1 rg row in Evidence | verified |
 | O2 | AC3 (S2's own words) | the core's 10 s default must not silently return — the suite pins `timeoutMs ≥ 30_000` | P2 | P2 | test/usage-timeout.test.ts | `bun test test/usage-timeout.test.ts` exits 0 | the P2 test run in Evidence | planned |
 | O3 | AC4 (held-constant) | the snapshot's stored shape, the v1→v2 migration and the noKey/failed paths do not change | P3 | P3 | test/usage-migration.test.ts (existing suite stays green) | `bun run test:unit` exits 0 | the P3 gate run in Evidence | planned |
 
@@ -202,6 +202,11 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
 
   Automated writed using a AI
   ```
+
+- **E1** — 2026-12-28, `rg -n "timeoutMs|baseUrl|attribution" src/server/usage.ts` · exit 0 · `115: const attribution = providerAttributionEnabled() ? providerAttributionHeaderValue() : undefined;` · `119: baseUrl: resolveValidatedBaseUrl(),` · `120: timeoutMs: USAGE_TIMEOUT_MS,` · `121: ...(attribution ? { attribution: { [PROVIDER_ATTRIBUTION_HEADER]: attribution } } : {}),` — AC1 validator (O1), all three options on the `fetchUsageReport` call.
+- **E2** — 2026-12-28, `bun run typecheck` · exit 0 · `$ bunx tsc -p .` (P1 validator).
+- **E3** — 2026-12-28, `bun run lint` · exit 0 · `✓ No problems in 52 files [84.66ms]`.
+- **P1** — 2026-12-28 22:25, P1 done: the host `fetchUsageReport` call passes `baseUrl: resolveValidatedBaseUrl()`, `timeoutMs: USAGE_TIMEOUT_MS` (30 s, named local) and the attribution header when `providerAttributionEnabled()` — both branches as the pre-migration client did; typecheck + lint green · ee73a32.
 
 ## Acceptance criteria
 
