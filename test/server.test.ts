@@ -13,6 +13,9 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context, type Ctx, type PiRoamPrincipal, sessionOf, until } from "@earendil-works/pi-roam/v1";
+import { THINKING_LEVELS } from "@earendil-works/pi-roam/v1/harness";
+import { getSupportedThinkingLevels } from "@earendil-works/pi-roam/v1/server";
+import { modelInfo } from "@earendil-works/pi-roam/v1/server/providers";
 import type { ProviderId } from "@earendil-works/pi-roam/v1/providers";
 import { FileVaultKind } from "@earendil-works/pi-roam/v1/secrets";
 import { OneThing } from "@earendil-works/pi-roam/v1/server";
@@ -143,6 +146,26 @@ test("the shipped catalog lists every documented model, once, on the NaN endpoin
 		assert.ok(model.maxTokens > 0);
 		assert.equal(model.provider, "nan");
 		assert.ok(model.baseUrl.startsWith("https://"));
+	}
+});
+
+/**
+ * AC2/AC3: the kind's v2 models rows carry thinkingLevels computed from the
+ * catalog's own `reasoning`/`thinkingLevelMap` (pi-ai's
+ * `getSupportedThinkingLevels`), each level once and in `THINKING_LEVELS`
+ * order — what the picker's level menu reads.
+ */
+test("the kind's v2 models rows carry thinkingLevels computed from the catalog's own maps", () => {
+	const rows = NAN_MODELS.map(modelInfo);
+	assert.equal(rows.length, NAN_MODELS.length);
+	for (const [index, row] of rows.entries()) {
+		const model = NAN_MODELS[index]!;
+		const expected = getSupportedThinkingLevels(model);
+		assert.deepEqual(row.thinkingLevels, expected, `${model.id}'s thinkingLevels from its own map`);
+		const ordered = THINKING_LEVELS.filter((level) => row.thinkingLevels.includes(level));
+		assert.deepEqual(row.thinkingLevels, ordered, `${model.id}'s levels once, in order`);
+		assert.deepEqual(row.thinkingLevels, row.thinkingLevels.toSorted((a, b) => THINKING_LEVELS.indexOf(a) - THINKING_LEVELS.indexOf(b)), `${model.id}'s order`);
+		assert.equal(row.reasoning, model.reasoning);
 	}
 });
 

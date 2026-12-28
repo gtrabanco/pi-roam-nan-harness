@@ -146,7 +146,7 @@ export type ConnectionPatch = {
  */
 export const NanModels = nanProviderPlugin.thing("nan", {
 	implements: ModelProvider,
-	version: 1,
+	version: 2,
 	make: { atLeast: editor, for: "people" },
 	state: {
 		baseUrl: str({ min: 1, max: 2000 }),
