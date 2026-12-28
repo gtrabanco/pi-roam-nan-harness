@@ -32,6 +32,92 @@ export function isDedicatedModelId(id: string): boolean {
 	return id.startsWith(DEDICATED_MODEL_PREFIX) && id.length > DEDICATED_MODEL_PREFIX.length;
 }
 
+/**
+ * Live endpoint IDs classified as non-chat and excluded from the registered
+ * model set. Keys are model ids; values are provenance reasons citing the
+ * source that designated the endpoint as non-chat — MCP-bridge territory
+ * (embedding / rerank / TTS / STT / image or video generation), not chat
+ * catalog models (issue #15).
+ */
+export const NON_CHAT_MODEL_IDS: Readonly<Record<string, string>> = {
+	"qwen3-embedding":
+		"embedding endpoint (https://nan.builders/docs/models, checked 2026-10-01) — not a chat model",
+	rerank: "rerank endpoint (https://nan.builders/docs/models, checked 2026-10-01) — not a chat model",
+	kokoro: "text-to-speech (TTS) endpoint (https://nan.builders/docs/models, checked 2026-10-01) — not a chat model",
+	whisper:
+		"speech-to-text (STT) endpoint (https://nan.builders/docs/models, checked 2026-10-01) — not a chat model",
+	"flux-2-klein":
+		"image generation endpoint (https://nan.builders/docs/models, checked 2026-10-01) — not a chat model",
+	"qwen-image-2.1":
+		"image-generation model (text→image; output modality image) documented in https://nan.builders/docs/models and https://nan.builders/openapi.json (checked 2026-09-29) — not a chat model, out of the static chat catalog (models.dev reports limit.output 0)",
+	"minimax-h3":
+		'video-generation model (output modality video): listed by the live GET https://api.nan.builders/v1/models with owned_by "nan" (checked 2026-11-10) next to flux-2-klein and qwen-image-2.1, and models.dev (vercel/minimax/minimax-h3, "MiniMax H3", https://models.dev/api.json, checked 2026-11-10) reports output video — not a chat model',
+} as const;
+
+/**
+ * Measured pins that beat the wire, keyed by model id (issue #101 S6): the
+ * endpoint is authoritative for limits, but it can advertise a boundary it
+ * does not enforce. `mimo-v2.6-flash` reports 1,050,000 while four probes
+ * (issue #73, 2026-12-11) all answered HTTP 200 with `prompt_tokens: 1,048,570`
+ * and a truncated tail — the gateway clamps input at 2^20. One cell, one model,
+ * with its citation: not a policy for second-guessing the endpoint.
+ */
+export const MEASURED_PINS: Readonly<Record<string, { contextWindow?: number; maxTokens?: number }>> = {
+	"mimo-v2.6-flash": { contextWindow: 1_048_576 },
+};
+
+/** Apply a measured pin over the wire's numbers for one id. */
+export function applyMeasuredPin<T extends { id: string; contextWindow?: number; maxTokens?: number }>(
+	model: T,
+	pinId: string = model.id,
+): T {
+	const pin = MEASURED_PINS[pinId];
+	if (!pin) return model;
+	const next = { ...model };
+	if (pin.contextWindow !== undefined) next.contextWindow = pin.contextWindow;
+	if (pin.maxTokens !== undefined) next.maxTokens = pin.maxTokens;
+	return next;
+}
+
+/** Chat tool policy verdict for one model id (`CatalogAdapter`, issues #110/#114). */
+export type ChatCompletionsToolPolicy = "keep" | "drop" | "drop-unless-effort-none";
+
+/** Catalog ids whose chat tools are accepted only at effort `none` (issue #110). */
+export function catalogToolPolicyPins(): ReadonlySet<string> {
+	const ids = new Set<string>();
+	for (const entry of NAN_GENERATED_MODELS) {
+		if (entry.toolsRequireEffortNone === true) ids.add(entry.id);
+	}
+	return ids;
+}
+
+/** Catalog ids whose chat function tools are rejected at every effort (issue #110). */
+export function catalogToolPolicyNeverOnChatPins(): ReadonlySet<string> {
+	const ids = new Set<string>();
+	for (const entry of NAN_GENERATED_MODELS) {
+		if (entry.toolsNeverOnChat === true) ids.add(entry.id);
+	}
+	return ids;
+}
+
+/**
+ * Policy with no live `/v1/models` row loaded (the session serves the catalog
+ * from the persisted store cache, issue #114): the catalog pins answer for the
+ * models NaN measured, everything else keeps the unmeasured `keep` fallback.
+ */
+export function catalogFallbackToolPolicy(modelId: string): ChatCompletionsToolPolicy {
+	if (catalogToolPolicyPins().has(modelId)) return "drop-unless-effort-none";
+	if (catalogToolPolicyNeverOnChatPins().has(modelId)) return "drop";
+	return "keep";
+}
+
+/** Base chat id of a `-responses` twin (issue #114), else undefined. */
+export function responsesTwinBaseId(modelId: string): string | undefined {
+	if (!modelId.endsWith("-responses")) return undefined;
+	const entry = NAN_GENERATED_MODELS.find((candidate) => candidate.id === modelId);
+	return entry?.twinBaseId;
+}
+
 /** `entry`, a catalog snapshot row, as pi-ai's Model (completions-typed; the runtime api field decides the route). */
 export function toModel(entry: (typeof NAN_GENERATED_MODELS)[number]): Model<"openai-completions"> {
 	// The declared type stays the completions model: a twin carries runtime api
