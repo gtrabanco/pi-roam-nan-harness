@@ -1,7 +1,7 @@
 ---
 type: feature
 scope: large
-ac-hash: PENDING
+ac-hash: c6bbec385131398b42a2226154e3301def754637442f2b3286c640d34f1017f6
 roadmap_summary: Adopt pi-provider-core@1.12.1 as the engine; keep only the NaN catalog + injected NaN data; fold 2026-12-28 credit-rate deltas; retire pi-version-coupled CI + #11 manual parity waves
 ---
 
@@ -363,6 +363,12 @@ The relay-seam line's question is already answered: **relay legs** (owner,
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F1 | S4 · AGENTS.md:150 | self-supervising-diff | CRITICAL | the range rewrites the guide's laws table (the peer-law row) | workflow | decision-required — resolved: the change is issue #13 S4's own instruction, executed through resolve-repository-state (F-02a frozen, snapshot 2026-12-28-02); record in review-findings.md |
+
+REVIEW-VERDICT: PASS
+- Findings: 0 material, 6 report-notes
+- Evidence reproduced: yes
+- AC integrity: unchanged from triage
 
 ## Log
 
@@ -455,18 +461,16 @@ The relay-seam line's question is already answered: **relay legs** (owner,
 - **E41** — 2026-12-28, the AC6/INV-011 attribution parity test at the head: `bun test test/nan-engine-seams.test.ts` · exit 0 · 9 pass / 0 fail — incl. "the attribution header value carries this package's identity (AC6 / INV-011)" (`providerAttributionHeaderValue()` = `gtrabanco/pi-roam-nan-harness@1.12.1`, header `X-Pi-Provider`; the profile `packageName` assertion reads `gtrabanco/pi-roam-nan-harness`) and "the NaN definition wires through the core kit and the contract is the core blueprint's own".
 - **G8** — 2026-12-28, `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 diff-guard --base HEAD` on each of the three commits: `9b0bc42` PASS 72 (+2/−70), 1 file · `d908f4f` PASS 14 (+9/−5), 4 files · `f8da5c6` PASS 5 (+2/−3), 2 files (limit 8 files / 400 lines per commit).
 - **E42** — 2026-12-28, the packet sensors at the head: `agentic-workflow unit-doc 13-pi-provider-core-adoption validate` → `{"ok": true, "violations": []}` · `agentic-workflow relay obligations 13-pi-provider-core-adoption` → 8 rows, 8 verified, 0 open, PASS · `agentic-workflow repository-state docs/workflow/REPOSITORY_STATE.md --today 2026-12-28 --json` → snapshot `2026-12-28-02`, verdict `fresh` · `agentic-workflow relay check 13-pi-provider-core-adoption` → verdict PASS (fingerprint 240f315ec846fef7) with `State: Active` (the Complete flip is the review leg's).
+- **R1** — 2026-12-28, fresh-context final review (relay attempt 1 of 3, cycle 1) at HEAD `427cba8581be2adb411cc3bd2781e36b9c0f66d7` (base `e52370b` = `origin/main`): **REVIEW-PASS**, 0 blocking findings, 6 report-notes, 1 decision-required row resolved on the record (the AGENTS.md peer-law rewrite is issue #13 S4's own instruction, frozen through resolve-repository-state) — the full evidence, per-axis tables and refutations in `review-findings.md`. Gate re-run in the review context: `bun run check` 0 · `bun run build` 0 · `bun run test:unit` 59/1/0 · `bun run test:page` 13/0 · `bun test` (seams+rate-deltas+tooling+sanitizer) 26/0 · AC1/AC5 sweeps 0 hits · AC3 in-process cost-0 + note probes · `generate-catalog` idempotent (fetchedAt-only, reverted) · `--pi-align` strict-refused · obligations 8/0 PASS · secret-scan 0 findings · unit-doc validate ok. The frontmatter `ac-hash: PENDING` repaired to the verified section hash `c6bbec38…f6` (the charter's frozen line; section bytes untouched, diff vs `f64fc1c` empty) — the same hole unit 3 shipped with.
 
 ## Next
 
-P1–P8 closed: the implementation is at the unit head (`f8da5c6` on
-`feat/13-adopt-pi-provider-core`), the gate and both suites are green, the
-retired-name sweep is 0 and the attribution parity test passes.
-Remaining before `State: Complete`: the fresh-context final review (pending —
-relay attempt 1 of 3), then the close-out ladder the review leg owns: push the
-branch, open the PR with `Closes #13` and the unit doc as verification record,
-emit the SHA-bound `/review-change` receipt at the PR head, record
-`Review: receipt current at <40-hex> · pr <url>`, and `runner relay check
-13-pi-provider-core-adoption` → PASS.
+P1–P8 closed and the fresh-context final review passed (attempt 1 of 3,
+REVIEW-PASS at `427cba8` — `review-findings.md`, R1). Remaining before
+`State: Complete` (this closing leg's ladder): push the branch, open the PR
+with `Closes #13` and the unit doc + `review-findings.md` as the verification
+record, emit the SHA-bound `/review-change` receipt at the PR head, record
+`Review: receipt current at <40-hex> · pr <url>`, and `relay check` → PASS.
 
 ## References
 
