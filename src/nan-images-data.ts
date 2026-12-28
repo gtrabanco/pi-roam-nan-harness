@@ -26,7 +26,7 @@
 
 import { Buffer } from "node:buffer";
 import type { AssistantImages, ImageModel, ProviderImages } from "@earendil-works/pi-roam/v1/worker";
-import { withProviderAttribution } from "./attribution.ts";
+import { withProviderAttribution } from "pi-provider-core";
 
 // ── Custom API id ──────────────────────────────────────────────────────────
 

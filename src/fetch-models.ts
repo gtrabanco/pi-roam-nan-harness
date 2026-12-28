@@ -39,7 +39,7 @@ import type {
 	OpenAICompletionsCompat,
 	ThinkingLevelMap,
 } from "@earendil-works/pi-roam/v1/worker";
-import { withProviderAttribution } from "./attribution.ts";
+import { withProviderAttribution } from "pi-provider-core";
 import {
 	applyMeasuredPin,
 	catalogFallbackToolPolicy,
@@ -53,7 +53,7 @@ import {
 	responsesTwinBaseId,
 } from "./nan-catalog.ts";
 import { GENERATED_CATALOG_META, NAN_GENERATED_MODELS } from "./nan-catalog.generated.ts";
-import { DEDICATED_MODELS_TIMEOUT_MS, fetchDedicatedEndpoints } from "./nan-dedicated/endpoints.ts";
+import { DEDICATED_MODELS_TIMEOUT_MS, fetchDedicatedEndpoints } from "./nan-dedicated-endpoints.ts";
 
 export {
 	applyMeasuredPin,
@@ -107,7 +107,7 @@ export interface GeneratedModelEntry {
 	thinkingLevelMap?: ThinkingLevelMap;
 	/** Compat applied to every NaN-compatible model (LiteLLM-confirmed, see src/nan-catalog-overrides.ts). */
 	compat?: OpenAICompletionsCompat;
-	/** Prompt cache lifetimes per retention tier (seconds); see nan-catalog-types.ts. */
+	/** Prompt cache lifetimes per retention tier (seconds); see pi-provider-core's GeneratedModelEntry. */
 	promptCache?: ModelPromptCache;
 	/**
 	 * pi-ai streaming API this model's requests ride. Default (undefined) is

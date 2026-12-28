@@ -212,7 +212,7 @@ function emitSource(rows: readonly CatalogSnapshotEntry[], previousById: Map<str
 	return [
 		headerOf(rows.length),
 		"",
-		'import type { GeneratedModelEntry } from "./nan-catalog-types.ts";',
+		'import type { GeneratedModelEntry } from "pi-provider-core";',
 		"",
 		`export const ${SNAPSHOT_NAME}: readonly GeneratedModelEntry[] = [`,
 		body,

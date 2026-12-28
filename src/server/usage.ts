@@ -14,9 +14,9 @@ import {
 	type UsageReport,
 	type UsageTotals,
 	usageWindow,
-} from "../nan-usage.ts";
+} from "../nan-usage-data.ts";
 import { type Credential, hasKey } from "./credentials.ts";
-import { isObject } from "../value-utils.ts";
+import { isObject } from "pi-provider-core";
 
 /** Nothing read yet. */
 const EMPTY: Static<typeof UsageSnapshot> = {

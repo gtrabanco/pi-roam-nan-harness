@@ -8,7 +8,7 @@
 // declaration fails the build instead of being guessed. The runtime merge
 // (src/fetch-models.ts) applies the live GET /v1/models numbers on top.
 
-import type { GeneratedModelEntry } from "./nan-catalog-types.ts";
+import type { GeneratedModelEntry } from "pi-provider-core";
 
 export const NAN_GENERATED_MODELS: readonly GeneratedModelEntry[] = [
 	{

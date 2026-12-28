@@ -61,7 +61,7 @@ test("the note count is stable (a regeneration loses no note)", () => {
 test("the emitted file keeps the module shape the runtime imports", () => {
 	assert.match(snapshotSource, /export const NAN_GENERATED_MODELS: readonly GeneratedModelEntry\[\]/);
 	assert.match(snapshotSource, /export const GENERATED_CATALOG_META = \{/);
-	assert.match(snapshotSource, /import type \{ GeneratedModelEntry \} from "\.\/nan-catalog-types\.ts";/);
+	assert.match(snapshotSource, /import type \{ GeneratedModelEntry \} from "pi-provider-core";/);
 });
 
 test("the responses twins carry their base's capabilities and their own transport", () => {

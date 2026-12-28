@@ -5,16 +5,29 @@
 // invented, an entry without a complete declaration is refused at build.
 
 import type { ImageModel, Model } from "@earendil-works/pi-roam/v1/worker";
-import { withProviderAttribution } from "./attribution.ts";
-import { resolveValidatedBaseUrl } from "./base-url.ts";
+import { activateNanProfile, DEFAULT_NAN_BASE_URL } from "./nan-profile.ts";
+import { resolveValidatedBaseUrl, withProviderAttribution } from "pi-provider-core";
 import { NAN_GENERATED_MODELS } from "./nan-catalog.generated.ts";
-import { baselineImageModels, type NAN_IMAGE_API } from "./nan-images.ts";
+import { baselineImageModels, type NAN_IMAGE_API } from "./nan-images-data.ts";
 
 /** pi-ai streaming API every NaN-compatible model rides by default. */
 export const NAN_COMPAT_API = "openai-completions" as const;
 
-/** Where every NaN model's requests go (validated once, at the module's read). */
-export const NAN_BASE_URL = resolveValidatedBaseUrl();
+export { DEFAULT_NAN_BASE_URL };
+
+// The core refuses an env read without an active profile: installing it here
+// (idempotent) keeps this module's eager catalog reads self-contained.
+activateNanProfile();
+
+/**
+ * Where every NaN model's requests go: the core's validated base URL for the
+ * active profile, resolved once at first use (the profile installs just above,
+ * so the read is safe; the base URL is cached for the process).
+ */
+let baseUrl: string | undefined;
+export function nanBaseUrl(): string {
+	return (baseUrl ??= resolveValidatedBaseUrl());
+}
 
 /** The provider id every model carries (pi-ai's `Model.provider`). */
 export const NAN_PROVIDER_ID = "nan";
@@ -128,7 +141,7 @@ export function toModel(entry: (typeof NAN_GENERATED_MODELS)[number]): Model<"op
 		name: entry.name,
 		api,
 		provider: NAN_PROVIDER_ID,
-		baseUrl: NAN_BASE_URL,
+		baseUrl: nanBaseUrl(),
 		reasoning: entry.reasoning,
 		input: [...entry.input],
 		cost: { ...entry.cost },
@@ -142,7 +155,7 @@ export function toModel(entry: (typeof NAN_GENERATED_MODELS)[number]): Model<"op
 }
 
 /** The source both catalog cuts read: the plugin's own provider id and endpoint. */
-const SOURCE = { providerId: NAN_PROVIDER_ID, baseUrl: NAN_BASE_URL } as const;
+const SOURCE = { providerId: NAN_PROVIDER_ID, get baseUrl() { return nanBaseUrl(); } } as const;
 
 /** The shipped chat models, as `NanModels`' definitions and the models list read them. */
 export const NAN_MODELS: readonly Model<"openai-completions">[] = Object.freeze(NAN_GENERATED_MODELS.map(toModel));

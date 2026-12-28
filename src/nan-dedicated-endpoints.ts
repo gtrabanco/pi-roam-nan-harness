@@ -8,12 +8,16 @@
  * CLI wrapper.
  */
 
+import { activateNanProfile } from "./nan-profile.ts";
 import {
 	PROVIDER_ATTRIBUTION_HEADER,
 	providerAttributionEnabled,
 	providerAttributionHeaderValue,
-} from "../attribution.ts";
-import { resolveValidatedBaseUrl } from "../base-url.ts";
+	resolveValidatedBaseUrl,
+} from "pi-provider-core";
+
+// Reading the core's env families needs the profile active.
+activateNanProfile();
 
 export const DEDICATED_MODELS_TIMEOUT_MS = 10_000;
 

@@ -6,12 +6,16 @@
 // reason, never the key.
 
 import type { Context } from "@earendil-works/pi-roam/v1";
+import { activateNanProfile } from "../nan-profile.ts";
 import {
 	PROVIDER_ATTRIBUTION_HEADER,
 	providerAttributionEnabled,
 	providerAttributionHeaderValue,
-} from "../attribution.ts";
-import { resolveValidatedBaseUrl } from "../base-url.ts";
+	resolveValidatedBaseUrl,
+} from "pi-provider-core";
+
+// Reading the core's env families needs the profile active.
+activateNanProfile();
 
 /** The largest audio upload accepted (the transcription endpoint's cap, 25 MiB). */
 export const MAX_AUDIO_BYTES = 25 * 1024 * 1024;

@@ -9,7 +9,10 @@ import {
 	catalogRegistry,
 	chatCompletionsToolPolicyFor,
 	isDedicatedModelId,
+	PROVIDER_ATTRIBUTION_HEADER,
+	providerAttributionHeaderValue,
 	responsesTwinBaseId,
+	withProviderAttribution,
 } from "pi-provider-core";
 import "./../src/nan-engine.ts";
 import { MEASURED_PINS, NON_CHAT_MODEL_IDS } from "../src/nan-catalog.ts";
@@ -19,7 +22,7 @@ test("the NaN profile is installed with the measured gateway signals and this pa
 	const profile = activeProfile();
 	assert.equal(profile.id, "nan");
 	assert.equal(profile.envPrefix, "NAN");
-	assert.equal(profile.packageName, "pi-roam-nan-harness");
+	assert.equal(profile.packageName, "gtrabanco/pi-roam-nan-harness");
 	assert.equal(profile.defaultBaseUrl, "https://api.nan.builders/v1");
 	assert.equal(profile.logTag, "[pi-roam-nan-provider]");
 	assert.equal(profile.signals.genericBadRequest, "Invalid request. Check your request parameters.");
@@ -73,4 +76,16 @@ test("the chat tool policy answers the catalog pins with no live row loaded", ()
 	// everything else keeps the unmeasured fallback
 	assert.equal(chatCompletionsToolPolicyFor("qwen4-max"), "keep");
 	assert.equal(chatCompletionsToolPolicyFor("claude-opus-5-5"), "keep");
+});
+
+test("the attribution header value carries this package's identity (AC6 / INV-011)", () => {
+	// The core resolves the value as `${profile.packageName}@${its own version}`
+	// (core attribution.ts), so the identity is pinned here and the version
+	// tells which core release served the request.
+	const value = providerAttributionHeaderValue();
+	assert.ok(value !== undefined, "attribution resolves a value");
+	assert.match(value, /^gtrabanco\/pi-roam-nan-harness@\d+\.\d+\.\d+$/);
+	const model: { id: string; headers?: Record<string, string> } = { id: "m" };
+	const tagged = withProviderAttribution(model);
+	assert.equal(tagged.headers?.[PROVIDER_ATTRIBUTION_HEADER], value);
 });

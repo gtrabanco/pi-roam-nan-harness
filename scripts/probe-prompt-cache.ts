@@ -23,7 +23,7 @@
 import { randomUUID } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
-import { DEFAULT_NAN_BASE_URL, NAN_BASE_URL_ENV, resolveValidatedBaseUrl } from "../src/base-url.ts";
+import { DEFAULT_NAN_BASE_URL, NAN_BASE_URL_ENV, resolveValidatedBaseUrl } from "../src/nan-catalog.ts";
 
 const HELP = `probe-prompt-cache — does NaN honour the prompt-cache levers the catalog declares?
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fetchUsageReport, usageWindow } from "../src/nan-usage.ts";
+import { fetchUsageReport, usageWindow } from "../src/nan-usage-data.ts";
 import { isAudioContainer, knownVoice, speakAudio, transcribeAudio, VOICES } from "../src/server/audio.ts";
 
 test("usageWindow clamps to 90 days and answers inclusive dates", () => {

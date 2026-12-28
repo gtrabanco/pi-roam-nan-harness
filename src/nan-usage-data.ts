@@ -4,12 +4,16 @@
 // `totals` always spans the whole window, so the daily rows are never needed.
 // Rate limit: 30 requests/min, separate from the model endpoints.
 
+import { activateNanProfile } from "./nan-profile.ts";
 import {
 	PROVIDER_ATTRIBUTION_HEADER,
 	providerAttributionEnabled,
 	providerAttributionHeaderValue,
-} from "./attribution.ts";
-import { resolveValidatedBaseUrl } from "./base-url.ts";
+	resolveValidatedBaseUrl,
+} from "pi-provider-core";
+
+// Reading the core's env families needs the profile active.
+activateNanProfile();
 
 /** NaN's usage endpoint path, API-key authed. */
 export const NAN_USAGE_PATH = "/usage";

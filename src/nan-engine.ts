@@ -15,8 +15,7 @@
  */
 
 import type { GeneratedModelEntry } from "pi-provider-core";
-import { activateProfile, setCatalogAccess, setCatalogMeta } from "pi-provider-core";
-import { DEFAULT_NAN_BASE_URL } from "./base-url.ts";
+import { setCatalogAccess, setCatalogMeta } from "pi-provider-core";
 import { chatCompletionsToolPolicyFor } from "./fetch-models.ts";
 import { GENERATED_CATALOG_META, NAN_GENERATED_MODELS } from "./nan-catalog.generated.ts";
 import {
@@ -25,31 +24,13 @@ import {
 	NON_CHAT_MODEL_IDS,
 	responsesTwinBaseId,
 } from "./nan-catalog.ts";
+import { activateNanProfile, nanProfile } from "./nan-profile.ts";
 
-/** The core's runtime profile for this package (measured signals, no fork). */
-export function nanProfile() {
-	return {
-		id: "nan",
-		name: "NaN",
-		envPrefix: "NAN",
-		sidecarPrefix: "nan",
-		logTag: "[pi-roam-nan-provider]",
-		settingsFile: "nan-provider.json",
-		defaultBaseUrl: DEFAULT_NAN_BASE_URL,
-		/** The identity the core's attribution header answers (INV-011). */
-		packageName: "pi-roam-nan-harness",
-		signals: {
-			// Measured gateway facts this package's own classifiers key on.
-			genericBadRequest: "Invalid request. Check your request parameters.",
-			coldCacheCeilingTokens: 200_000,
-			truncationMarker: "nan_truncation",
-		},
-	} as const;
-}
+export { nanProfile };
 
 /** Install every core seam this package owns (idempotent). */
 export function installNanEngine(): void {
-	activateProfile(nanProfile());
+	activateNanProfile();
 	setCatalogAccess({
 		// The shipped snapshot is field-compatible with the core's entry shape
 		// (INV-006); the one narrowing is `promptCache.short`, which the emitted

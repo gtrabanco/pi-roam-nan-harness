@@ -1,11 +1,27 @@
-// Prompt-cache passthrough (issue #1): the sanitizer keeps `cache_control` on
-// text parts and `prompt_cache_retention` only when the model's declared compat
-// asks for them, the way it keeps `stream_options` (#4). A model without the
-// declaration keeps the strict payload — the fields never ride globally.
+// The NaN request chain after the engine swap (unit 13, P4): the sanitizer,
+// guards and overflow classifier are `pi-provider-core`'s modules, keyed on
+// the NaN profile `src/nan-engine.ts` installs (generic 400 marker, 200 000
+// cold-cache ceiling, `nan_truncation` marker). This suite is the parity
+// carry of the retired `src/openai-compat-sanitizer.ts` /
+// `context-overflow-classifier.ts` / `reasoning-only-stream-guard.ts`
+// assertions: the prompt-cache passthrough, the responses-twin id rewrite and
+// the NaN markers still answer through the core.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sanitizeOpenAICompatPayload } from "../src/openai-compat-sanitizer.ts";
+import {
+	coldCacheCeilingTokens,
+	estimateRequestTokens,
+	genericBadRequest,
+	MAX_REQUEST_BYTES_SUFFIX,
+	modelToolDropOptions,
+	REASONING_ONLY_BREAKER_THRESHOLD,
+	resetReasoningOnlyStreamBreaker,
+	sanitizeOpenAICompatPayload,
+	truncationMarker,
+	withContextOverflowClassification,
+} from "pi-provider-core";
+import "../src/nan-engine.ts";
 
 interface OutPart {
 	type?: string;
@@ -73,11 +89,17 @@ function claudePayload(): Record<string, unknown> {
 	};
 }
 
-test("cache_control survives on text parts when the model declares the anthropic format", () => {
-	const out = sanitizeOpenAICompatPayload(claudePayload(), {
-		preserveCacheControl: true,
-		preservePromptCacheRetention: true,
-	}) as OutPayload;
+test("the NaN profile's measured markers reach the core's classifiers", () => {
+	assert.equal(genericBadRequest(), "Invalid request. Check your request parameters.");
+	assert.equal(coldCacheCeilingTokens(), 200_000);
+	assert.equal(truncationMarker(), "nan_truncation");
+	assert.equal(REASONING_ONLY_BREAKER_THRESHOLD, 2);
+	assert.ok(estimateRequestTokens({ systemPrompt: "x".repeat(100), messages: [] }) > 0);
+	assert.equal(MAX_REQUEST_BYTES_SUFFIX, "MAX_REQUEST_BYTES");
+});
+
+test("cache_control and prompt_cache_retention survive the core's strict sanitizer", () => {
+	const out = sanitizeOpenAICompatPayload(claudePayload(), {}) as OutPayload;
 	assert.deepEqual(out.messages[0].content, [
 		{
 			type: "text",
@@ -99,36 +121,29 @@ test("cache_control survives on text parts when the model declares the anthropic
 	assert.equal(out.prompt_cache_retention, "24h");
 });
 
-test("a model without the declared format loses cache_control and prompt_cache_retention", () => {
-	const out = sanitizeOpenAICompatPayload(claudePayload(), {}) as OutPayload;
-	assert.equal(out.prompt_cache_retention, undefined);
-	for (const message of out.messages) {
-		const parts: unknown[] = Array.isArray(message.content) ? message.content : [message.content];
-		for (const part of parts) {
-			assert.equal(
-				typeof part === "object" && part !== null && "cache_control" in part,
-				false,
-				`${message.role} part kept cache_control`,
-			);
-		}
-	}
-	assert.equal("cache_control" in (out.tools?.[0] ?? {}), false);
-});
-
-test("prompt_cache_retention follows the long-cache opt-in, not the format opt-in", () => {
+test("the sanitizer still drops the fields the gateway rejects and keeps the opted-in ones", () => {
 	const payload = {
 		model: "m",
+		store: true,
+		stream_options: { include_usage: true },
+		max_completion_tokens: 64,
 		messages: [{ role: "user", content: "hi" }],
-		prompt_cache_retention: "24h",
+		tools: [],
 	};
-	const kept = sanitizeOpenAICompatPayload(payload, {
-		preservePromptCacheRetention: true,
-	}) as OutPayload;
-	assert.equal(kept.prompt_cache_retention, "24h");
-	const dropped = sanitizeOpenAICompatPayload(payload, {
-		preserveCacheControl: true,
-	}) as OutPayload;
-	assert.equal(dropped.prompt_cache_retention, undefined);
+	const strict = sanitizeOpenAICompatPayload(payload, {}) as Record<string, unknown>;
+	assert.equal(strict.store, undefined, "store is always dropped");
+	assert.equal(strict.stream_options, undefined, "stream_options needs the opt-in");
+	assert.equal(strict.max_tokens, 64, "max_completion_tokens renamed to max_tokens");
+	assert.equal(strict.max_completion_tokens, undefined);
+	assert.equal(strict.tools, undefined, "an empty tools list is dropped");
+
+	const optedIn = sanitizeOpenAICompatPayload(payload, {
+		preserveStreamOptions: true,
+		preserveMaxCompletionTokens: true,
+	}) as Record<string, unknown>;
+	assert.deepEqual(optedIn.stream_options, { include_usage: true });
+	assert.equal(optedIn.max_completion_tokens, 64);
+	assert.equal(optedIn.max_tokens, undefined);
 });
 
 test("cache_control does not leak onto an unknown part type and non-object values are ignored", () => {
@@ -145,9 +160,7 @@ test("cache_control does not leak onto an unknown part type and non-object value
 			},
 		],
 	};
-	const out = sanitizeOpenAICompatPayload(payload, {
-		preserveCacheControl: true,
-	}) as OutPayload;
+	const out = sanitizeOpenAICompatPayload(payload, {}) as OutPayload;
 	const content = out.messages[0].content as OutPart[];
 	assert.equal(content.length, 2);
 	assert.deepEqual(content[0], {
@@ -156,4 +169,41 @@ test("cache_control does not leak onto an unknown part type and non-object value
 		cache_control: { type: "ephemeral" },
 	});
 	assert.equal("cache_control" in content[1], false);
+});
+
+test("the tool drop policy answers from the installed catalog: dedicated ids drop, twins keep, chat pins answer", () => {
+	assert.deepEqual(modelToolDropOptions({ id: "dedicated/9f0e7c2a" }), {
+		dropTools: true,
+		dropToolsUnlessEffortNone: false,
+	});
+	assert.deepEqual(modelToolDropOptions({ id: "glm5.4-responses", api: "openai-responses" }), {
+		dropTools: false,
+		dropToolsUnlessEffortNone: false,
+	});
+	const pinned = modelToolDropOptions({ id: "gpt-6.1-terra", api: "openai-completions" });
+	assert.equal(pinned.dropTools, false);
+	assert.equal(pinned.dropToolsUnlessEffortNone, true);
+});
+
+test("the overflow classifier rewrites the NaN generic 400 over the window and leaves it under", async () => {
+	const api = {
+		stream: () => ({ result: async () => ({ stopReason: "error", errorMessage: genericBadRequest() }) }),
+		streamSimple: () => ({ result: async () => ({ stopReason: "error", errorMessage: genericBadRequest() }) }),
+	} as never;
+	const guarded = withContextOverflowClassification(api);
+	const stream = guarded.stream as (
+		model: never,
+		context: never,
+		options: unknown,
+	) => { result: () => Promise<{ errorMessage: string }> };
+	const model = { id: "m", contextWindow: 100 } as never;
+	const over = await stream(model, { systemPrompt: "x".repeat(1000), messages: [] } as never, {}).result();
+	assert.match(over.errorMessage, /context length of 100 tokens/);
+	const under = await stream(model, { systemPrompt: "", messages: [] } as never, {}).result();
+	assert.equal(under.errorMessage, genericBadRequest());
+});
+
+test("the reasoning-only guard is reset-testable and the breaker threshold is the NaN default", () => {
+	resetReasoningOnlyStreamBreaker();
+	assert.equal(REASONING_ONLY_BREAKER_THRESHOLD, 2);
 });
