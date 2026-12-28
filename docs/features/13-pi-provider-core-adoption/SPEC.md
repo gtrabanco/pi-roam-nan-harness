@@ -331,14 +331,14 @@ scenario list, forge-read 2026-12-28) — frozen at triage; `ac-hash:` recorded.
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | AC1 (issue) | retired modules leave the tree, imports redirect to the bare root | P4 | P4 | executor | `rg -l` sweep → 0 | E-row with counts | planned |
-| O2 | AC2 (issue) | every provenance note survives the regeneration byte-identical | P3 | P3 | executor | note-count diff = 0 | E-row with the count | done (E13, E14) |
-| O3 | AC3 + S1a (issue) | no derived rate value folded; both owed tiers marked | P6 | P6 | executor | the note-count test asserts the owed markers | E-row + test output | planned |
-| O4 | AC4 (issue) | facets render through the core; kind still signs in; no stubs | P5 | P5 | executor | assembled-plugin test run | E-row exit 0 | done (E26, E27) |
+| O1 | AC1 (issue) | retired modules leave the tree, imports redirect to the bare root | P4 | P4 | executor | `rg -l` sweep → 0 | E-row with counts | verified |
+| O2 | AC2 (issue) | every provenance note survives the regeneration byte-identical | P3 | P3 | executor | note-count diff = 0 | E-row with the count | verified |
+| O3 | AC3 + S1a (issue) | no derived rate value folded; both owed tiers marked | P6 | P6 | executor | the note-count test asserts the owed markers | E-row + test output | verified |
+| O4 | AC4 (issue) | facets render through the core; kind still signs in; no stubs | P5 | P5 | executor | assembled-plugin test run | E-row exit 0 | verified |
 | O5 | AC5 (issue) | CI inputs gone; peer law row updated through resolve-repository-state, no hand edit | P7 | P7 | executor | `rg -c` sweep → 0 + the resolution commit | E-row + commit sha | planned |
-| O6 | AC6 (issue) | attribution header value identity stays this package | P4 | P4 | executor | parity test green | E-row output | planned |
-| O7 | issue risk row | devDep kit pin stays exact (page suite against the real kit) | P1 | P1 | executor | package.json exact `1.12.0` | E-row | planned |
-| O8 | INV-019 (core README) | imports only bare `pi-provider-core` + `/pi-roam`, never a `@earendil-works/pi-ai` subpath | P4 | P4 | executor | `rg '@earendil-works/pi-ai' src/ *.ts *.tsx` → 0 outside the allowed kit devDep usage | E-row | planned |
+| O6 | AC6 (issue) | attribution header value identity stays this package | P4 | P4 | executor | parity test green | E-row output | verified |
+| O7 | issue risk row | devDep kit pin stays exact (page suite against the real kit) | P1 | P1 | executor | package.json exact `1.12.0` | E-row | verified |
+| O8 | INV-019 (core README) | imports only bare `pi-provider-core` + `/pi-roam`, never a `@earendil-works/pi-ai` subpath | P4 | P4 | executor | `rg '@earendil-works/pi-ai' src/ *.ts *.tsx` → 0 outside the allowed kit devDep usage | E-row | verified |
 
 ## Triaged steps
 
@@ -429,15 +429,22 @@ The relay-seam line's question is already answered: **relay legs** (owner,
 - **E27** — 2026-12-28, `bun run test:page` (Chromium `componentPage`, C1 library root) · exit 0 · 13 pass / 0 fail (1 file) — the web facet renders through the mirrored contract and the imported NaN data.
 - **G5** — 2026-12-28, no diff-guard run; the change is 12 files, +294/−552 (mostly deletions of duplicated audio/usage machinery), untracked `dist/` removed before the commit.
 - **D8** — 2026-12-28, P5 decisions (recorded in `docs/features/13-pi-provider-core-adoption/decisions.md`): (C6) the browser page bundle cannot resolve `pi-provider-core`'s Node root (`node:fs`, `node:path`, `node:crypto`, `node:buffer`), so `contract.ts` (imported by `web.tsx` and `src/web/*.tsx`) mirrors the `defineModelProviderContract` blueprint as plain data and never imports the core; the server facet consumes the mirror and `test/nan-engine-seams.test.ts` pins it against the real blueprint. (C7) The facet rewrite cannot go all the way through the core's kit: `defineRoamServerFacet` only registers a shape stub (`policy`/`values`/`implement` pass-through), so `server.ts` keeps `thingServer` and adopts the core's guards/derivations (`connectionPatchGuard`, `hasCredentialKey`, `modelsRefreshedAtOf`, `providerInfo`); `audioTools` needs the host toolkit (`defineTool`, `getThingWith`, grammar, chord, answered) built in place; `contract.ts` and `web.tsx` stay the NaN data layer because the core ships no web-facet assembly. The typed-images `validateNanImageSize`/`nanImageSizeForAspectRatio`/`resolveNanImageSize` stay the repo's published API and now share the core's envelope config (`NAN_IMAGE_SIZE_CONFIG`), proven equal to `NAN_IMAGE_SIZE_RULE`; `src/server/audio.ts` keeps the NaN voice catalog and the config, `src/nan-audio-runtime.ts` builds the engine.
+- **P6** — 2026-12-28, relay leg 6 closed phase P6 (the 2026-12-28 deltas folded, AC3): every one of the 18 dashboard rates lands in its override's `note` with the fold date and the dashboard provenance (`https://nan.builders/credits`, checked 2026-12-28) — the 12 first-published rates and the changed ones (glm5.4 +15%: 80.50/14.95/253.00 from 70/13/220; the GPT trio and the Claude trio ×2.5, each gaining a cache-write row). `cost` stays `{input:0,output:0,cacheRead:0,cacheWrite:0}` on every row and every override — no derived value is folded (no USD→credit conversion, no tier extrapolation). The two S1a un-published tiers keep their recorded values with `re-verify owed 2026-12-28 (issue #13 deltas note)` on each of the six notes (the Claude 1-hour cache rate 25.00 / 500.00 / 1000.00 per 1M written; the GPT long-context rate over 272,000 tokens (100 / 5 / 500, 200 / 10 / 750, 1000 / 100 / 3750)). **Retirement**: the live `GET https://api.nan.builders/v1/models` read (200, 27 rows, chat mode) lists `gemma4` and `qwen4-35b-a3b` (both kept) and does not list `qwen3.6`, whose docs card reads '`qwen3.6` was retired from `api.nan.builders` on December 23, 2026' and whose live chat completion answers HTTP 400 `The model 'qwen3.6' has been retired and is no longer available. Use 'qwen4-35b-a3b' instead.` — so the `qwen3.6` override is deleted and `scripts/generate-catalog.ts` drops it from the fold base (`RETIRED_IDS`; `applyOverrides` only merges, it never deletes), the snapshot regenerated 25→24 rows / 96→93 notes (the three lost notes are the retired row's). New `test/catalog-rate-deltas.test.ts` (4 tests: the 18 rates in the notes, `cost` 0 everywhere, both S1a owed markers, the rates-page model set minus the retired id); `test/catalog-tooling.test.ts`'s note count re-pinned 96→93 with the retirement recorded in the assertion. `src/nan-catalog-overrides.ts` gains `RATES_2026_12_28` + `OWED_RATE_REVERIFY` and the header comment documents the fold; the retired qwen3.6 mentions in the contract bullets are removed.
+- **E28** — 2026-12-28, `bun run generate-catalog` · exit 0 · `generated NAN_GENERATED_MODELS: 24 rows, 93 notes` (P6 validator); a second run is a 1-line `fetchedAt` diff only.
+- **E29** — 2026-12-28, `bun test test/catalog-rate-deltas.test.ts` · exit 0 · 4 pass / 0 fail (AC3/S1a receipts) · `bun test test/catalog-tooling.test.ts` · exit 0 · 6 pass / 0 fail · `bun test test/catalog-prompt-cache.test.ts` · exit 0 · 4 pass / 0 fail.
+- **E30** — 2026-12-28, `bun run typecheck` exit 0 · `bun run lint` exit 0 (`No problems in 52 files`) · `bun run check` exit 0 (plugin check no findings; the two package.json warnings pre-exist at HEAD) · `bun run build` exit 0 (`plugin.js 0.54 MB · server.js 2.84 MB · worker.js 3.78 MB · web.js 1.77 MB · contract.js 0.58 MB`).
+- **E31** — 2026-12-28, `bun run test:unit` · exit 0 · 59 pass / 1 skip / 0 fail (60 tests, 10 files) · `node --import …/testing/register --test --test-timeout=120000 'test/*.test.ts'` (v26.15.1) 59 pass / 1 skip / 0 fail · `bun run test:page` (Chromium `componentPage`, C1 library root) 13 pass / 0 fail.
+- **E32** — 2026-12-28, the AC3 live reads: `GET https://api.nan.builders/v1/models` with `NAN_API_KEY` → HTTP 200, 27 rows (`gemma4` and `qwen4-35b-a3b` listed, `qwen3.6` absent); `POST https://api.nan.builders/v1/chat/completions` `{model:"qwen3.6"}` → HTTP 400 `The model 'qwen3.6' has been retired and is no longer available. Use 'qwen4-35b-a3b' instead.`; the docs card `https://nan.builders/docs/models` states the 2026-12-23 retirement. The dashboard rate table `https://nan.builders/credits` (checked 2026-12-28) lists 13 models (MiMo V2.6 Flash, DeepSeek V4.1 Flash, Hy4 Flash, GLM 5.3 Flash, Qwen 3.8 Flash, Hy4, DeepSeek V4-Pro, GLM 5.3 full, Qwen4 Max, Kimi K3.1 Pro, Qwen3.8 Max, Qwen4 35B A3B free, Gemma 4 free); the 18-row table of the issue also carries the 3 GPTs and the 3 Claudes, whose rates the credit note publishes (folded as given).
+- **G6** — 2026-12-28, `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 diff-guard --base HEAD` · PASS · `Lines: 203 (+110/-93) · Files: 5 (limit 8)`.
 
 ## Next
 
-P6 — fold the 2026-12-28 deltas (AC3): 18 dashboard rows into the overrides
-notes (provenance + date per row), the 3 not-listed ids verified against the
-live `/v1/models` read, both S1a tiers carry the owed-verification note,
-snapshot regenerated + note-count check, `cost` columns untouched (validator:
-`bun run generate-catalog` exits 0 and the note-count test in
-`test/catalog-prompt-cache.test.ts` exits 0). P7–P8 open.
+P7 — retire the version-coupled CI + peer law (AC5): publish.yml
+`pi_align`/`confirm_pi_align` inputs and gates removed; `scripts/release.ts`
+`--pi-align`/`--confirm-pi-align` handling removed; the AGENTS.md peer-row +
+frozen REPOSITORY_STATE fact updated through `resolve-repository-state`
+(validator: `bun lint scripts/release.ts && rg -c 'pi_align|confirm_pi_align|pi-align' .github/workflows/publish.yml scripts/release.ts` → 0).
+P8 open (full gate + both suites + retired-name sweep + attribution test).
 
 ## References
 

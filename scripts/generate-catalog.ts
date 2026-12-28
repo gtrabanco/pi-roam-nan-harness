@@ -109,6 +109,14 @@ function twinBases(): Record<string, string> {
 	);
 }
 
+// Ids NaN retired from api.nan.builders. The fold base drops them so the
+// snapshot drops them with it: applyOverrides only merges, it never deletes.
+// `qwen3.6`: retired 2026-12-23, and a chat completion to that id answers
+// HTTP 400 "has been retired" (live probe 2026-12-28); the docs point at
+// qwen4-35b-a3b as its replacement. The live GET /v1/models read the same day
+// drops it and keeps gemma4 and qwen4-35b-a3b.
+const RETIRED_IDS = new Set(["qwen3.6"]);
+
 // The fold base: the shipped rows plus the `note` the core's fold reads.
 const foldBase = (rows: readonly CatalogSnapshotEntry[]): CatalogSnapshotEntry[] =>
 	rows.map((row) => ({ ...row, note: (Array.isArray(row.notes) ? (row.notes as string[]) : []).join("\n") }));
@@ -244,7 +252,10 @@ async function main(): Promise<void> {
 		delete table[id].toolsRequireEffortNone;
 		delete table[id].toolsNeverOnChat;
 	}
-	const folded = applyOverrides(foldBase(previous), table).map(({ note: _note, ...row }) => row as CatalogSnapshotEntry);
+	const folded = applyOverrides(
+		foldBase(previous.filter((row) => !RETIRED_IDS.has(String(row.id)))),
+		table,
+	).map(({ note: _note, ...row }) => row as CatalogSnapshotEntry);
 	validate(folded, table);
 	writeFileSync(SNAPSHOT, emitSource(folded, new Map(previous.map((row) => [row.id, row])), previousMeta()));
 	// Formatter-normalized so an unchanged regeneration is byte-identical.

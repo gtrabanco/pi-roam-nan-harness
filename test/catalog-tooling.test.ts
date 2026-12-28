@@ -55,7 +55,13 @@ test("every provenance note survives byte-identical to the override table's own 
 
 test("the note count is stable (a regeneration loses no note)", () => {
 	const total = NAN_GENERATED_MODELS.reduce((count, row) => count + (row.notes?.length ?? 0), 0);
-	assert.equal(total, 96, "the snapshot ships 96 provenance notes");
+	// 93 notes over 24 rows: the shipped 96 included the three notes of the
+	// retired `qwen3.6` row (2026-12-23, P6 fold) — every surviving row keeps
+	// every note it had.
+	assert.equal(total, 93, "the snapshot ships 93 provenance notes");
+	assert.equal(NAN_GENERATED_MODELS.length, 24, "the snapshot ships 24 rows");
+	const qwen = NAN_GENERATED_MODELS.find((row) => row.id === "qwen3.6");
+	assert.equal(qwen, undefined, "the retired qwen3.6 row is gone");
 });
 
 test("the emitted file keeps the module shape the runtime imports", () => {
