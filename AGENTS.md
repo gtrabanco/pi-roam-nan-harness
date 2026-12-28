@@ -73,7 +73,7 @@ test-policy: paid
 
 **Engineering posture — filled at bootstrap through the deterministic writer.**
 
-- **Testing strategy:** unit + page (web facet under jsdom) carry regression safety; uncovered src/ code is pinned first (characterization test before the change that touches it); example-based — property/fuzz tests only when a parser or state machine earns them
+- **Testing strategy:** unit + page (the web facet under pi-roam's componentPage kit, a real Chromium) carry regression safety; uncovered src/ code is pinned first (characterization test before the change that touches it); example-based — property/fuzz tests only when a parser or state machine earns them
 - **Architectural boundaries:** `plugin facets → prose-only`
 
   Assumed 2026-12-24 (dated assumption, ARC-02 bank default): the module split the tree carries — the three plugin facets `src/server` (provider server), `src/worker` (worker tools) and `src/web` (page facets) each depend on `src/` core and never on each other. No lint boundary rule exists in the stack, so the `plugin facets` boundary is recorded prose-only — the item to materialize when a mechanism is added (one boundary per module split is a later refinement). Each facet must also honor the plugin contract surface (`contract.ts`).
@@ -158,7 +158,7 @@ The laws no session may violate. One row per law; every row says how it is enfor
 
 Prefer integration and behavior tests over heavy mocking and snapshot-heavy testing. Test behavior, not implementation detail; state the required test layer in the unit's SPEC.
 
-- **Where tests live:** `test/*.test.ts` (unit — server, catalog, sanitizer, media, usage) and `test/*.test.tsx` (page — the web facet under jsdom); both run under bun (preferred) and node (`test:node`). A suite that protects `src/` code lives in `test/` beside the module it judges.
+- **Where tests live:** `test/*.test.ts` (unit — server, catalog, sanitizer, media, usage) and `test/*.test.tsx` (page — the web facet under pi-roam's componentPage kit, a real Chromium); the unit suite runs under bun, the page suite on Node's test runner (`test:page`), and `test:node` proves the unit suite on Node too. A suite that protects `src/` code lives in `test/` beside the module it judges.
 - **Pin-first:** uncovered `src/` code gets a characterization test before the change that touches it (`skills/unit-lane` tests reference owns the exact rules).
 
 **Test economy and gate wall.** The project's test-economy contract lives in `docs/workflow/TEST_ECONOMY.md`; fill its declaration block before a unit optimizes or widens the gate. The workflow's test-integrity rules (no weakened, deleted or skipped assertion; obligation tags; justification line; deletion authority) are owned by its tests reference.

@@ -9,13 +9,15 @@
 
 ### 1. Install
 
-From git (any machine with Pi Roam ≥ 1.10.0):
+From git (any machine with Pi Roam ≥ 1.12.0):
 
 ```bash
 pi-roam plugin install git:github.com/gtrabanco/pi-roam-nan-harness
 ```
 
-_Pin a tag to control updates: `git:github.com/gtrabanco/pi-roam-nan-harness@v1.11.0`._
+_Pin a tag to control updates: `git:github.com/gtrabanco/pi-roam-nan-harness@v1.11.3`_
+_(Pi Roam 1.10/1.11 hosts must stay on it: this release's provider kind speaks the v2
+providers contract, which Pi Roam 1.12.0 introduced — older hosts refuse the kind)._
 
 > [!IMPORTANT]
 > **npm sources are not an option yet.** On most Pi Roam installations (command-line installs via `curl | sh`), the Node runtime does not ship `npm`, so `npm:pi-roam-nan-harness` will be refused with "npm isn't available to this Pi" ([ERNDL-1375](https://linear.app/earendil/issue/ERNDL-1375)). Use the **git source** above.
@@ -61,12 +63,13 @@ The base URL is validated via `src/base-url.ts`: `https://` only (`http://` is a
 
 ## 🛠️ Development
 
-**Requirements:** Bun (the dev runtime), Node ≥ 26.15.1 (the test's second runtime and Pi Roam's plugin check).
+**Requirements:** Bun (the dev runtime), Node ≥ 26.15.1 (the test's second runtime and Pi Roam's plugin check), and a
+Chromium for the page suite (`CHROMIUM_BIN`, a Chrome on the `PATH`, or Playwright's own — `npx playwright@1.66.1 install chromium`).
 
 ```bash
 bun install
 bun run check    # tsc + bun lint + pi-roam plugin check
-bun run test     # bun test over test/*.test.ts[x] (the bunfig preload covers Bun's missing Web Locks)
+bun run test     # the unit suites (bun test) + the page suite (componentPage in Chromium, Node's test runner)
 bun run test:node  # the same suites on Node: both runtimes stay green
 bun run format   # bun fmt --write .
 ```

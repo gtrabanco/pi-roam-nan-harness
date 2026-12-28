@@ -20,8 +20,8 @@ slot | value
 gate command | bun run check && bun run test
 wall budget seconds | none (no declared wall; measured walls reported on stderr)
 preferred runtime | bun
-fallback runtime | node (`bun run test:node`) — declared subset: unit tests only; the page suite is bun-only
-portability subset | n/a — fallback route is the unit suite; the page suite is bun-only (jsdom under bun's test runner)
+fallback runtime | node (`bun run test:node`) — the unit suite on Node's test runner, then the page suite (`test:page`, the node testing/register)
+portability subset | the page suite needs a real Chromium (componentPage, pi-roam's kit): `CHROMIUM_BIN`, a Chrome on the `PATH`, or Playwright's
 selective route map | none
 concurrency allowlist | none
 typecheck command | bun run typecheck

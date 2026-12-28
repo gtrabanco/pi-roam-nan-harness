@@ -58,10 +58,13 @@ jobs:
               node-version: "26.15.1"
 
          # The page suite runs in a real Chromium (componentPage): install the one Playwright
-         # downloads, the one Pi Roam looks for (docs/testing.md § A browser).
+         # downloads, the one Pi Roam looks for (docs/testing.md § A browser). The version pin is
+         # exact (the dependency law): it must name the Playwright whose Chromium build pi-roam
+         # 1.12.0's kit targets (build 1260, Chrome 161) — bump it with the peer, never leave it
+         # floating on the release path.
          - name: Install Chromium for the page suite
            run: |
-              npx --yes playwright install chromium --with-deps
+              npx --yes playwright@1.66.1 install chromium --with-deps
          - name: Check (typecheck + lint + plugin)
            run: bun run check
 

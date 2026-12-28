@@ -20,7 +20,7 @@ without one is a defect the audit reports:
 | Criterion | Applies to (surface type) | Provenance | Source / authority | Notes |
 |---|---|---|---|---|
 | Type-check + test suite green before every commit | code | workflow-generic | agent guide §Commands | the declared gate: `bun run check` + `bun run test` |
-| Page tests green for every web-facet surface change | UI (webs) | project-declared | charter answered 2026-12-24 (bootstrap interview) | `bun run test:page` covers `src/web/` under jsdom |
+| Page tests green for every web-facet surface change | UI (webs) | project-declared | charter answered 2026-12-24 (bootstrap interview) | `bun run test:page` covers `src/web/` via pi-roam's componentPage kit in a real Chromium (node testing/register) |
 | Uncovered `src/` code pinned before it changes | code | project-declared | charter answered 2026-12-24 (bootstrap interview, TST-02 pin-first) | a characterization test precedes the change |
 | Catalog facts cite their measured source | catalog (`src/nan-catalog*`) | project-declared | charter answered 2026-12-24; precedent: MANUAL_OVERRIDES provenance sentences (unit 01) | a model fact without a source citation is a finding |
 | Consumer-visible surface changes add a changeset fragment | release | project-declared | charter answered 2026-12-24 (standing requirements) | `bun run changeset`; the publish CI consumes fragments |
