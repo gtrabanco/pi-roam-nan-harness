@@ -22,6 +22,8 @@ justification | test/catalog-tooling.test.ts | P4 | 2026-12-28 | execute-phase |
 justification | test/nan-engine-seams.test.ts | P4 | 2026-12-28 | execute-phase | adds the AC6/INV-011 attribution parity test (observable header value + `withProviderAttribution`); the profile `packageName` assertion follows the identity spelling `gtrabanco/pi-roam-nan-harness` (C5)
 justification | test/sanitizer-cache.test.ts | P4 | 2026-12-28 | execute-phase | rewritten as the P4 parity carry against the core engine: the old per-model cache-control opt-in is gone from the core sanitizer (now unconditional), so the suite asserts the core's real answers plus the NaN profile markers, the tool-drop policy and the generic-400 overflow rewrite
 justification | test/media.test.ts | P4 | 2026-12-28 | execute-phase | import path only: `../src/nan-usage.ts` → `../src/nan-usage-data.ts` (the data module moved out of the facet path, P4)
+justification | test/media.test.ts | P5 | 2026-12-28 | execute-phase | rewritten against the core audio engine (`nanAudioEngine.transcribe/speak`, `knownVoice(nanAudioConfig(), …)`, `isAudioContainer` from `pi-provider-core/pi-roam`): the self-contained audio internals the phase deletes
+justification | test/nan-engine-seams.test.ts | P5 | 2026-12-28 | execute-phase | adds the P5 kit/blueprint parity pin: `defineRoamProviderPlugin` over `nanDefinition` answers the three facet names, and the `contract.ts` mirror deep-equals the core's `defineModelProviderContract` blueprint
 
 ```
 
