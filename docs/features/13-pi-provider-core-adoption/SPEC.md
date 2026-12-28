@@ -375,10 +375,31 @@ The relay-seam line's question is already answered: **relay legs** (owner,
   no ASK needed): **relay legs** — the routing stays
   `execute-phase → qdiv0/subscription:deepseek/deepseek-v4.1-flash-1214 (thinking off)`,
   `unit-lane → qdiv0/unlimited:z.ai/glm-5.3-flash (thinking max)`.
+- **P1** — 2026-12-28, relay leg 1 closed phase P1 (dependency swap-in):
+  `pi-provider-core@1.12.1` exact + `typebox@1.3.27` exact added to `dependencies`
+  (decisions Q2/D2: the core root entry imports typebox and no installed kit
+  supplies it); `@earendil-works/pi-roam` devDep raised to exact `1.12.0` with the
+  page-suite migration the raise forces (decisions Q3/D3 — the unit-11 branch's
+  owner-approved rewrite, commit `4c35731`): `test/web-settings.test.tsx` rewritten
+  as Chromium `componentPage` tests, `test/web-settings.node.ts` +
+  `test/web-settings.server.ts` added, `scripts/patch-bun-compat.ts` guards the
+  removed `testing/page/dom.js`, `test:page`/`test:node` switch to the node
+  `testing/register` runner, publish.yml installs Chromium. facet subpath imports
+  stay refused by the 1.12.0 plugin boundary until P4–P5 (Q3 (a)).
+- **E2** — 2026-12-28, `bun run build` · exit 0 · `plugin.js 0.48 MB · server.js 2.22 MB · worker.js 3.14 MB · web.js 1.72 MB · contract.js 0.51 MB` (P1 validator).
+- **E3** — 2026-12-28, `bun run check` · exit 0 · `No problems in 52 files` · plugin check `no findings` (the two package.json keyword/description warnings pre-exist at HEAD).
+- **E4** — 2026-12-28, `bun run test:unit` · 37 pass / 1 skip / 0 fail (38 tests, 7 files) · exit 0.
+- **E5** — 2026-12-28, `bun run test:page` (Chromium `componentPage`, with the staged library root, C1) · 13 pass / 0 fail (1 file) · exit 0.
+- **E6** — 2026-12-28, `bun run test:node` · unit 37 pass / 0 fail, page 13 pass / 0 fail · exit 0.
+- **E7** — 2026-12-28, `bun -e "import('pi-provider-core')"` · exit 0 · root answers 407 names; `/pi-roam` answers 71; `activateProfile`/`setCatalogAccess`/`setCatalogMeta`/`createNanCompatibleProvider`/`validateDefinition`/`resolveCatalog` all `function` (P1 smoke import).
+- **G1** — 2026-12-28, `runner diff-guard --base HEAD` · PASS · `Lines: 373 (+176/-197) · Files: 5 (limit 8)`.
+- **D3** — 2026-12-28, P1's three kit-1.12.0 breakages recorded as decisions Q3/D3 (page kit removed; plugin build boundary refuses the `/v1/auth` + `/v1/providers` + `/v1/server/*` subpaths the facets import; the bun-compat patch target gone) and the constraint C1 (Chromium's system libraries are absent in this sandbox; the prior leg's `/tmp/chromium-libs` makes the page suite runnable).
 
 ## Next
 
-Paste the triage block, then bootstrap the Relay packet and dispatch leg 1.
+P2 — install the seams at catalog-data level (`src/nan-engine.ts`: `activateProfile`,
+`setCatalogAccess`, `setCatalogMeta`; measured accessors moved out of
+`src/fetch-models.ts`). P1's three 1.12.0 boundary refusals are P4–P5's to clear.
 
 ## References
 

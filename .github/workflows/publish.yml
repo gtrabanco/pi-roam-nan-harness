@@ -57,6 +57,12 @@ jobs:
            with:
               node-version: "26.15.1"
 
+         # The page suite runs in a real Chromium (componentPage): install the one Playwright
+         # downloads, the one Pi Roam looks for (docs/testing.md § A browser).
+         - name: Install Chromium for the page suite
+           run: |
+              npx --yes playwright install chromium --with-deps
+
          - name: Check (typecheck + lint + plugin)
            run: bun run check
 
