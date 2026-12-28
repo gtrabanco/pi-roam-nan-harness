@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.12.0] - 2026-12-28
+
+### Added
+
+- The provider engine is now pi-provider-core 1.12.1: the NaN catalog, voices, images, usage and prompt sections stay here, while the defensive request chain, host adapters and factory come from the core; the pi-line version policy and the pi_align publish inputs are retired. (#13)
+
 ## [1.11.3] - 2026-12-25
 
 ### Fixed
