@@ -2,8 +2,7 @@
 // guards and overflow classifier are `pi-provider-core`'s modules, keyed on
 // the NaN profile `src/nan-engine.ts` installs (generic 400 marker, 200 000
 // cold-cache ceiling, `nan_truncation` marker). This suite is the parity
-// carry of the retired `src/openai-compat-sanitizer.ts` /
-// `context-overflow-classifier.ts` / `reasoning-only-stream-guard.ts`
+// carry of the retired sanitizer, overflow-classifier and stream-guard
 // assertions: the prompt-cache passthrough, the responses-twin id rewrite and
 // the NaN markers still answer through the core.
 

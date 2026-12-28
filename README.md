@@ -9,7 +9,7 @@
 
 ### 1. Install
 
-From git (any machine with Pi Roam ≥ 1.10.0):
+From git (any machine with Pi Roam ≥ 1.10.0 — the peer range the consumed `pi-provider-core` 1.12.1 release is verified against; the core peers on `^1.11.0`, so the range covers it):
 
 ```bash
 pi-roam plugin install git:github.com/gtrabanco/pi-roam-nan-harness
