@@ -36,10 +36,10 @@ _Pin a tag to control updates: `git:github.com/gtrabanco/pi-roam-nan-harness@v1.
 - **Audio tools** — `transcribe` (Whisper) and `speak` (Kokoro) as worker-side tools, and `usage` (the provider's stored usage snapshot).
 - **Inline media** — pictures and sounds a reply names (a generated image, a spoken audio file) show inline under the answer: a thumbnail grid that opens a full-screen viewer, or a player.
 - **Usage widget** — the connection's Settings face, the coding rail's own section and the composer's **NaN usage** chip, which opens a picker with each provider's card: the balance against the allowance with a meter, the renew line, pack credits, the cache hit rate, tokens by kind, the window's spend as a bar and the credits-per-model donut — styled after the NaN console's cards. **The chip is programmatic**: its Refresh calls the provider's `refreshUsage` and its pin writes the sidebar switch from the page itself, so reading the figures, refreshing them and pinning the widget cost **zero tokens**. `/nan-usage` in the composer stays the agent's way in when the person wants the usage read and commented (`/nan-usage widget` points at the chip's pin); the widget passes to the agent only when asked.
-- **Defensive request chain** — Includes OpenAI-compatible payload sanitization, reasoning-only stream guards, and context-overflow classification.
+- **Defensive request chain** — OpenAI-compatible payload sanitization, reasoning-only stream guards, context-overflow classification, mid-conversation repair and the evidence taps come from the `pi-provider-core` engine (the NaN profile adds the measured gateway signals).
 - **Prompt cache** — `cache_control` / `prompt_cache_retention` passthrough (e.g., for Claude models), and `prompt_cache_key` for the Claude trio (measured 2026-12-22).
 - **Models refresh** — `refreshModels` runs the live `/v1/models` merge against the gateway and stamps the time, so the Settings face shows a **Models last refreshed** row ("Not yet" until a merge lands, hidden while the provider has no live catalog) with a **Refresh models** action for a reader holding Manage; `modelsRefreshedAt` reports `none` / `never` / `refreshed { at }` and a failed merge keeps the shipped catalog.
-- **Provider attribution** — Adds an `X-Pi-Provider` identity header to outgoing requests.
+- **Provider attribution** — Adds an `X-Pi-Provider` identity header (`gtrabanco/pi-roam-nan-harness@<pi-provider-core version>`) to outgoing requests.
 
 ## ⚙️ Configuration
 
@@ -57,7 +57,9 @@ _Note: Compat escape hatches (e.g. `promptCacheKeyMode`) are applied per-model t
 
 Requests stream from the session's worker, but **the key never leaves the server**. The `authorize` step answers authentication in memory for the specific request. Values carry no secret; `withSecret` zeroes the bytes it hands out; the key never reaches an error, a log, or the worker.
 
-The base URL is validated via `src/base-url.ts`: `https://` only (`http://` is accepted solely for loopback).
+The base URL is validated by `pi-provider-core`'s `resolveValidatedBaseUrl` (the NaN profile carries the default): `https://` only (`http://` is accepted solely for loopback).
+
+The request chain — OpenAI-compatible payload sanitization, reasoning-only stream guards, context-overflow classification, mid-conversation repair and the evidence taps — is `pi-provider-core`'s engine, composed over the NaN profile `src/nan-profile.ts` installs; this package keeps the NaN catalog, voices, images, usage table and prompt sections.
 
 ## 🛠️ Development
 
@@ -98,7 +100,7 @@ bun run release     # cut the release from merged fragments
 - `server.ts`: The server facet (sign-in, model definitions).
 - `worker.ts`: The worker facet (thingHarness + audio tools).
 - `web.tsx`: The web facet (make form, Settings, usage widget).
-- `src/`: Catalog, sanitizer, stream guard, images, audio, credentials, etc.
+- `src/`: Catalog (`nan-catalog*.ts`), the NaN profile and engine seams (`nan-profile.ts`, `nan-engine.ts`), images, audio, usage, credentials and the facet internals (`src/server`, `src/worker`, `src/web`). The request chain (sanitizer, stream guard, overflow classifier) lives in `pi-provider-core`.
 
 ## 📜 License
 

@@ -15,6 +15,7 @@ number. Legacy units (`01`, `02`) predate this rule and keep their numbers.
 | 01 | nan-prompt-cache-compat | done | — | Pi-ai 1.11.0 prompt-cache passthrough kept by the NaN request sanitizer and declared on the Claude trio |
 | 02 | nan-usage-widget | done | 01 | NaN-styled usage widget, per-model breakdown, the pinable rail widget and the programmatic chip |
 | 3 | pi-111-parity | done | 01 | pi-ai 1.11.0 parity — the Claude trio's `promptCacheKeyMode`, three measured `supportsMidConvoToolAdditions` ids, live `refreshModels` merge stamping `modelsRefreshedAt`, and the Settings "Models last refreshed" row |
+| 13 | pi-provider-core-adoption | in progress | 01 | Swap the hand-maintained provider engine for the exact-pinned `pi-provider-core` 1.12.1 (catalog + injected NaN data stay here), fold the 2026-12-28 credit-rate deltas into the catalog notes, retire the pi-line publish inputs and the peer-law row |
 
 ## Fixes
 
