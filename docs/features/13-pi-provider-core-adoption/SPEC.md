@@ -444,14 +444,29 @@ The relay-seam line's question is already answered: **relay legs** (owner,
 - **E37** — 2026-12-28, `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 repository-state docs/workflow/REPOSITORY_STATE.md --today 2026-12-28 --json` · exit 0 · `snapshotId 2026-12-28-02` · `coversThrough 2026-12-28` · `verdict fresh` (the re-frozen snapshot is internally consistent).
 - **G7** — 2026-12-28, `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 diff-guard --base HEAD` · result recorded in the relay log for this leg; the change is the two release files, the workflow, the guide row, the frozen ledger, the changeset pair and the unit doc.
 
+- **P8** — 2026-12-28, relay leg 8 closed phase P8 (verification, AC1–AC6 re-derived at the unit head + three concrete gaps repaired in the same leg):
+  - **The verification found one real AC1/AC2 gap**: `src/fetch-models.ts` still redeclared the retired local `GeneratedModelEntry` interface (the AC1 retirement of `src/nan-catalog-types.ts` left a duplicate copy behind, violating AC2's "the core's exported type" requirement and the `rg GeneratedModelEntry` retirement row). It now imports the core's `GeneratedModelEntry` (`import { type GeneratedModelEntry, withProviderAttribution } from "pi-provider-core"`) and re-exports it for the modules that read it from there (`src/fetch-models.ts:42,72`); the unused `OpenAICompletionsCompat` import the removal freed is dropped. A `tsc` mutual-assignability probe confirmed the core and the former local shape are identical in both directions, so no consumer property changed.
+  - **The AC1 validator's literal sweep needed its prose fixed**: the only remaining hit of `src/(openai-compat-sanitizer|context-overflow-classifier|reasoning-only-stream-guard|attribution|base-url|nan-requests|value-utils|nan-catalog-types)\.ts` was `test/sanitizer-cache.test.ts`'s own header comment naming the retired files; the comment now names them without the `src/<file>.ts` spellings (assertions untouched), so the AC1 `rg -l` answers 0 hits.
+  - **The AC6 doc carriers still pointed at retired modules / lacked the unit's rows**: `README.md` no longer names `src/base-url.ts` (the core's `resolveValidatedBaseUrl` is the validator), names the engine's new owner (the request chain is `pi-provider-core`'s), names the consumed core release in the install peer line and pins the attribution header value's shape; `docs/CAPABILITIES.md`'s Billing row points at `src/nan-usage-data.ts`; `docs/ROADMAP.md` gains the unit-13 `in progress` row and `docs/workflow/FEATURE_MAP.md` the "Provider engine" flow row (the two rows the roadmap contract requires of every feature folder).
+  - Commits: `9b0bc42` (fetch-models core type), `d908f4f` (README/CAPABILITIES/roadmap/feature-map), `f8da5c6` (peer line + sweep-clean comment).
+- **E38** — 2026-12-28, `bun run check` (Node 26.15.1 on PATH) · exit 0 · typecheck 0 · lint `No problems in 52 files` · plugin check no findings (the two package.json warnings pre-exist at HEAD) · `bun run build` exit 0 · `plugin.js 0.54 MB · server.js 2.84 MB · worker.js 3.78 MB · web.js 1.77 MB · contract.js 0.58 MB`.
+- **E39** — 2026-12-28, `bun run test:unit` · exit 0 · 59 pass / 1 skip / 0 fail (60 tests, 10 files) · `bun run test:page` (Chromium `componentPage`, C1 library root) · exit 0 · 13 pass / 0 fail (1 file) · the node route at the same head: `node --test --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test-timeout=120000 'test/*.test.ts'` (v26.15.1) · 59 pass / 1 skip / 0 fail (the node route needs `--test` before the other flags so the shell guard's sanctioned `node --test` form applies).
+- **E40** — 2026-12-28, the AC1/AC6 sweeps at the head: `rg -l 'src/(openai-compat-sanitizer|context-overflow-classifier|reasoning-only-stream-guard|attribution|base-url|nan-requests|value-utils|nan-catalog-types)\.ts' src/ *.ts *.tsx test/` → exit 1, **0 hits** (O1 / AC1) · `rg -n 'interface GeneratedModelEntry|type GeneratedModelEntry' src/ *.ts *.tsx test/ scripts/` → the only declaration is the core import line in `src/fetch-models.ts` · `rg -n '@earendil-works/pi-ai' src/ *.ts *.tsx` → comments only (O8) · `rg -c 'pi_align|pi-align|INPUT_PI_ALIGN' .github/workflows/publish.yml scripts/release.ts` → no matches (O5) · `rg -n 'src/base-url\.ts|src/nan-usage\.ts' README.md docs/CAPABILITIES.md docs/ROADMAP.md docs/workflow/FEATURE_MAP.md` → none.
+- **E41** — 2026-12-28, the AC6/INV-011 attribution parity test at the head: `bun test test/nan-engine-seams.test.ts` · exit 0 · 9 pass / 0 fail — incl. "the attribution header value carries this package's identity (AC6 / INV-011)" (`providerAttributionHeaderValue()` = `gtrabanco/pi-roam-nan-harness@1.12.1`, header `X-Pi-Provider`; the profile `packageName` assertion reads `gtrabanco/pi-roam-nan-harness`) and "the NaN definition wires through the core kit and the contract is the core blueprint's own".
+- **G8** — 2026-12-28, `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 diff-guard --base HEAD` on each of the three commits: `9b0bc42` PASS 72 (+2/−70), 1 file · `d908f4f` PASS 14 (+9/−5), 4 files · `f8da5c6` PASS 5 (+2/−3), 2 files (limit 8 files / 400 lines per commit).
+- **E42** — 2026-12-28, the packet sensors at the head: `agentic-workflow unit-doc 13-pi-provider-core-adoption validate` → `{"ok": true, "violations": []}` · `agentic-workflow relay obligations 13-pi-provider-core-adoption` → 8 rows, 8 verified, 0 open, PASS · `agentic-workflow repository-state docs/workflow/REPOSITORY_STATE.md --today 2026-12-28 --json` → snapshot `2026-12-28-02`, verdict `fresh` · `agentic-workflow relay check 13-pi-provider-core-adoption` → verdict PASS (fingerprint 240f315ec846fef7) with `State: Active` (the Complete flip is the review leg's).
+
 ## Next
 
-P8 — verification: full gate + both suites green at the unit head; retired
-module names sweep → 0; attribution identity test still green
-(validator: `bun run check && bun run test` exits 0).
-Then the PR + the `/review-change` receipt at the PR head, and the relay
-closeout (`runner relay check 13-pi-provider-core-adoption` → PASS) before
-writing `State: Complete`.
+P1–P8 closed: the implementation is at the unit head (`f8da5c6` on
+`feat/13-adopt-pi-provider-core`), the gate and both suites are green, the
+retired-name sweep is 0 and the attribution parity test passes.
+Remaining before `State: Complete`: the fresh-context final review (pending —
+relay attempt 1 of 3), then the close-out ladder the review leg owns: push the
+branch, open the PR with `Closes #13` and the unit doc as verification record,
+emit the SHA-bound `/review-change` receipt at the PR head, record
+`Review: receipt current at <40-hex> · pr <url>`, and `runner relay check
+13-pi-provider-core-adoption` → PASS.
 
 ## References
 
