@@ -143,8 +143,8 @@ The unit suite (`bun run test:unit`) carries the fix's regression test (`test/us
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
 | O1 | AC1 (D1 full restore) | the host call passes all three restored options — timeout, base URL, attribution | P1 | P1 | src/server/usage.ts | rg the call names the three options | the AC1 rg row in Evidence | verified |
-| O2 | AC3 (S2's own words) | the core's 10 s default must not silently return — the suite pins `timeoutMs ≥ 30_000` | P2 | P2 | test/usage-timeout.test.ts | `bun test test/usage-timeout.test.ts` exits 0 | the P2 test run in Evidence | planned |
-| O3 | AC4 (held-constant) | the snapshot's stored shape, the v1→v2 migration and the noKey/failed paths do not change | P3 | P3 | test/usage-migration.test.ts (existing suite stays green) | `bun run test:unit` exits 0 | the P3 gate run in Evidence | planned |
+| O2 | AC3 (S2's own words) | the core's 10 s default must not silently return — the suite pins `timeoutMs ≥ 30_000` | P2 | P2 | test/usage-timeout.test.ts | `bun test test/usage-timeout.test.ts` exits 0 | the P2 test run in Evidence | verified |
+| O3 | AC4 (held-constant) | the snapshot's stored shape, the v1→v2 migration and the noKey/failed paths do not change | P3 | P3 | test/usage-migration.test.ts (existing suite stays green) | `bun run test:unit` exits 0 | the P3 gate run in Evidence | verified |
 
 ## Triaged steps
 
@@ -206,7 +206,15 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
 - **E1** — 2026-12-28, `rg -n "timeoutMs|baseUrl|attribution" src/server/usage.ts` · exit 0 · `115: const attribution = providerAttributionEnabled() ? providerAttributionHeaderValue() : undefined;` · `119: baseUrl: resolveValidatedBaseUrl(),` · `120: timeoutMs: USAGE_TIMEOUT_MS,` · `121: ...(attribution ? { attribution: { [PROVIDER_ATTRIBUTION_HEADER]: attribution } } : {}),` — AC1 validator (O1), all three options on the `fetchUsageReport` call.
 - **E2** — 2026-12-28, `bun run typecheck` · exit 0 · `$ bunx tsc -p .` (P1 validator).
 - **E3** — 2026-12-28, `bun run lint` · exit 0 · `✓ No problems in 52 files [84.66ms]`.
+- **E4** — 2026-12-28, `bun test test/usage-timeout.test.ts` · exit 0 · `4 pass, 0 fail, Ran 4 tests across 1 file` — the P2 validator (O2): timeout `≥ 30_000` (asserted `≠ 10_000`), absolute `https://…/usage?…` URL with `limit=1` and both dates, attribution header present when enabled / absent when disabled (`configureProviderAttribution`), `ok` snapshot stored for the asked window. Red-check: dropping `timeoutMs` from `src/server/usage.ts` turns the suite red (3 pass · 1 fail), restore returns it green.
+- **E5** — 2026-12-28, `bun run typecheck` · exit 0 · `$ bunx tsc -p .` — P2/P3 validator.
+- **E6** — 2026-12-28, `bun run lint` · exit 0 · `✓ No problems in 53 files [99.73ms]`.
+- **E7** — 2026-12-28, `bun scripts/local-gate.ts --json /tmp/gate-p3.json` (PATH with fnm Node v26.15.1) · exit 0 · `local-gate: pass (359397 ms, 2/2 steps passed)` — check step 11 205 ms exit 0, test step 348 191 ms exit 0 (unit suite `63 pass · 1 skip · 0 fail` across 11 files; page suite `13 pass · 0 fail`). P3 validator (O3): the held-constant neighbours `test/usage-migration.test.ts` and `test/media.test.ts` stay green; the gate ran whole, not truncated.
+- **E8** — 2026-12-28, `bun run test:unit` · exit 0 · `63 pass · 1 skip · 0 fail, Ran 64 tests across 11 files` — the P3 unit-suite half, run independently of the gate receipt.
 - **P1** — 2026-12-28 22:25, P1 done: the host `fetchUsageReport` call passes `baseUrl: resolveValidatedBaseUrl()`, `timeoutMs: USAGE_TIMEOUT_MS` (30 s, named local) and the attribution header when `providerAttributionEnabled()` — both branches as the pre-migration client did; typecheck + lint green · ee73a32.
+- **P2** — 2026-12-28, P2 done: `test/usage-timeout.test.ts` lands as the offline regression pin for the restore (4 cases over `refreshImpl`/`secrets.get` seams: 30 s floor, absolute URL, attribution on/off, `ok` snapshot); create recorded as a `path-protection-records@1` row in `decisions.md` (pre-freeze create). `bun test test/usage-timeout.test.ts` green (E4) and red-checked against a `timeoutMs`-dropped copy; typecheck + lint green (E5/E6).
+- **P3** — 2026-12-28, P3 done: full verification gate + unit suite green with the held-constant neighbours (E7/E8): gate receipt 2/2 steps passed (unit 63 pass · 1 skip · 0 fail, page 13 pass), `bun run test:unit` independently 63 pass · 1 skip · 0 fail. Next gap: P4 (release settle after the PR exists) and the final coherence review.
+- **E9** — 2026-12-28 22:43, `bun test test/usage-timeout.test.ts` · exit 0 · 4 pass, 0 fail
 
 ## Acceptance criteria
 
