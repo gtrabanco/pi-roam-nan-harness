@@ -1,0 +1,373 @@
+---
+type: feature
+scope: large
+ac-hash: PENDING
+roadmap_summary: Adopt pi-provider-core@1.12.1 as the engine; keep only the NaN catalog + injected NaN data; fold 2026-12-28 credit-rate deltas; retire pi-version-coupled CI + #11 manual parity waves
+---
+
+# 13 — pi-provider-core-adoption
+
+> One-line: swap the hand-maintained ~9k-line provider machinery for npm
+> `pi-provider-core@1.12.1` (exact pin); this repo keeps the NaN catalog data,
+> the measured accessors, the injected NaN surfaces (endpoints, voices, quota
+> table, prompt sections, brand/theme) and folds the 2026-12-28 credit-rate
+> deltas.
+
+```text
+doc-provenance@1
+written_by: pi-web
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi-web","model":{"name":"z.ai/glm-5.3-flash","version":"unlimited"},"reasoning_effort":"max"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+SPEC.md | kept
+decisions.md | kept
+sources.md | kept
+research.md | kept
+review-findings.md | trimmable
+```
+
+## Specs
+
+Verbatim from GitHub issue #13 (gtrabanco/pi-roam-nan-harness, guarded forge
+read 2026-12-28). One requirement per distinct ask, in the issue's order.
+
+**S1 — Swap the engine onto `pi-provider-core`, exact pin.**
+
+> Adopt `pi-provider-core` as the engine — the repo keeps only the NaN catalog.
+> The repo hand-maintains ~7,500 lines of provider machinery … [pi-provider-core]
+> owns all of it as a published engine — the defensive request chain, evidence
+> sidecars, catalog seams, host adapters (`./pi` + `./pi-roam`) and a shared
+> factory (`createNanCompatibleProvider`). Every future pi release is absorbed
+> once, there, never again as a manual parity unit here.
+
+**S2 — The catalog is the one maintained asset, injected through the core's seams.**
+
+> The one hand-maintained asset after this unit: the NaN catalog (generated
+> rows + `MANUAL_OVERRIDES` with their provenance notes), the measured
+> accessors (`isDedicatedModelId`, `-responses` twins, chat tool policy,
+> `NON_CHAT_MODEL_IDS`), voices, image envelope, quota table, prompt sections
+> and brand/theme — all injected through the core's seams (`activateProfile`,
+> `setCatalogAccess`/`setCatalogMeta`, `CatalogAdapter.measuredPins`,
+> `defineRoamProviderPlugin`).
+
+**S3 — Fold the 2026-12-28 credit-rate deltas.**
+
+> [The deltas table:] 18 models with first-published or changed rates … The
+> rates page lists 18 models; `qwen3.6`, `gemma4`, `qwen4-35b-a3b` are absent.
+> Do not drop them on that evidence — verify against the live `GET /v1/models`
+> first (the live endpoint is authoritative at runtime).
+
+**S4 — Retire the version-coupled CI and the peer-law row.**
+
+> pi-version-check CI deprecated: `.github/workflows/publish.yml` loses the
+> `pi_align` / `confirm_pi_align` inputs and the "MAJOR.MINOR = Pi Roam's
+> release line" version policy … Peer-compatibility law rewires: AGENTS.md's
+> "Backward compatibility — N-1 minor of the Pi Roam peer" row changes to "the
+> pi-roam line the consumed `pi-provider-core` release is verified against" —
+> a frozen-fact change, taken through resolve-repository-state during the unit.
+
+**S5 — Gate green and honest surfaces.**
+
+> AC1 … `bun run check` + `bun run test` green. AC6 — README (install + peer
+> line from the core release), `docs/CAPABILITIES.md` and the roadmap/fix
+> carriers updated; no capability the core does not provide is silently
+> dropped (the diffs above name every one). [and] a changeset fragment
+> documents the engine swap as consumer-visible.
+
+**S1a — Owner correction on the deltas' fold gate (issue body, deltas notes).**
+
+> The Claude 1-hour cache tier and the GPT long-context (>272K) rates are not
+> published on this page — previous values for those tiers were recorded; after
+> a ×2.5 week they must be re-verified on the docs page before folding anything
+> derived.
+
+## Impact
+
+- **Consumers of this unit's deliverables:** installing end users of the
+  plugin (`pi-roam plugin install git:github.com/gtrabanco/pi-roam-nan-harness`)
+  — their provider keeps the same plugin id (`gtrabanco.nan`), the same kind,
+  the same sign-in, the same usage/audio/images surfaces, now served by the
+  core's engine; pi-parity bugs fix in the consumed core release, not here.
+- **What this unit consumes:** npm `pi-provider-core@1.12.1` (INV-003); pi-roam
+  kit (devDep exact pin raised to 1.12.0, INV-009/issue risk row); Node
+  ≥ 26.15.1 for the plugin-check step (INV-013).
+- **What stops being true:** every hand-written engine module stops existing
+  (`src/openai-compat-sanitizer.ts`, `src/context-overflow-classifier.ts`,
+  `src/reasoning-only-stream-guard.ts`, `src/attribution.ts`, `src/base-url.ts`,
+  `src/nan-requests.ts`, `src/value-utils.ts`, the merge machinery in
+  `src/fetch-models.ts`, `src/nan-catalog-types.ts`, ~3,000 facet lines) —
+  their imports redirect to the bare `pi-provider-core` root (INV-019). The
+  `NAN_REASONING_BREAKER_THRESHOLD` spelling continues through the core's
+  `REASONING_BREAKER_THRESHOLD` family name (INV-020); `NAN_CATALOG_COST`
+  (a generator flag) is retired with the sync adopting the core's catalog
+  tooling (INV-negative #1). Attribution identity must keep answering
+  `gtrabanco/pi-roam-nan-harness` (INV-011).
+- **Ask before touching live on the other side:** none live — the core's
+  README already names this repo as a consumer; the dashboard/live-models
+  reads are read-only HTTP GETs against NaN's public surface.
+
+## Surfaces
+
+- server
+- worker
+- web
+- contract
+- catalog
+- ci
+- release
+- docs
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `gtrabanco.nan` plugin facets (`server.ts`, `worker.ts`, `web.tsx`, `contract.ts`) | assembled through the core's kit (`defineRoamProviderPlugin`, `defineModelProviderContract`, `defineRoamServerFacet`, `defineRoamWorkerFacet`, `defineRoamAudioEngine`) with NaN data injected | P4–P5 |
+| npm `pi-provider-core` (runtime dep, bare root + `/pi-roam`) | exact-pin `1.12.1` in `package.json` + `bun.lock`; imports only the bare root per INV-019 | P1 |
+| NaN catalog consumers (core's `catalogRegistry`) | `setCatalogAccess` with the snapshot, the measured accessors and `measuredPins`; `setCatalogMeta` | P2 |
+| Live `GET /v1/models` + the credit-rates dashboard | the AC3 verification reads (200, authoritative at runtime) | P6 |
+| `.github/workflows/publish.yml` + `scripts/release.ts` | pi_align inputs and the pi-line policy removed; fragments decide the version | P7 |
+| `AGENTS.md` peer law row + frozen REPOSITORY_STATE fact | updated through resolve-repository-state, not by hand | P7 |
+| changeset + README + CAPABILITIES + roadmap | consumer-visible engine swap documented; peer value from the consumed core release | release/docs steps |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| Performance is a must (project instruction) | the request chain — the core's composition must not add serial overhead beyond today's; composition order is pinned by the core's own defense-chain test | covered by gate + parity tests |
+| Secrets never in the tree | key resolution — pi stored credential → env families, never logged (core's api-key.ts contract) | inherited via the core |
+| Error states honest | failed live reads keep snapshot fallback (`never` stamps, `ok:false` usage) | P4 evidence |
+| i18n — committed artifacts in English | every artifact this unit emits | all |
+| Backward compatibility — the consumed core's verified pi-roam line | published peer range | P7 (resolve-repository-state) |
+
+The charter's own Standing requirements slot (gate + changeset USB) applies by
+reference; the evidence step checks both. The slot carries no a11y/security
+list beyond the above, and the request names no other — the remaining ladder
+row is `n/a` for this repo (no user-facing UI change beyond what the widget
+already renders).
+
+## Retirements
+
+| Retired surface | Replacement / no-consumer evidence |
+|---|---|
+| `src/openai-compat-sanitizer.ts`, `src/context-overflow-classifier.ts`, `src/reasoning-only-stream-guard.ts`, `src/attribution.ts`, `src/base-url.ts`, `src/nan-requests.ts`, `src/value-utils.ts` | the core's same-named modules (issue module map); sweep `rg` per name → 0 references at close |
+| `src/nan-catalog-types.ts` (local `GeneratedModelEntry`) | the core's exported type (`catalog-entry.ts`, INV-006 — shapes identical); `rg GeneratedModelEntry` resolves only to the core import |
+| the merge machinery inside `src/fetch-models.ts` | the core's `resolveCatalog` / provider factory read-time overlay (issue module map); measured accessors move to the catalog data module |
+| `pi_align`/`confirm_pi_align` workflow inputs + `scripts/release.ts --pi-align/--confirm-pi-align` | fragments-decide versioning (issue deprecation 3); sweep → 0 |
+| #11's manual pi-parity waves | the core's `pi-parity-sync` absorbs them (issue deprecation 1) — the workflow retirement is prose in the docs step, the wave issues stop being cut |
+| PR #12 (closed unmerged; branch kept as record) | no code returns with it: the v2-contract port arrives via the core's contract blueprint (issue deprecation 2) |
+
+## Non-goals
+
+- No edit to `pi-provider-core` itself — a gap is filed upstream, never patched here (issue risk row: mapping goes through the seams).
+- No npm-source publication or ERNDL-1375 progress — publish-readiness is the next objective, not this unit.
+- No new capabilities the core does not provide (AC6 forbids silent drops; the diff table is the closed inventory).
+- No derived/converted rate values (issue S1a: USD→credits, tier extrapolations stay unfilled — `cost` stays 0 everywhere).
+- No new probe batteries; the catalog's existing measured notes port verbatim.
+- No capacity wiring for capabilities the diff table does not name (GPU surfaces stay off here as they are today).
+
+## Risk tier
+
+- **Tier** — `high` · **Task Size** — Understood + contained_risk: `named` + resumable-from-diff: `true`
+- **Named high-risk item** — `.github/workflows/publish.yml` carries signal `ci`; `scripts/release.ts` carries signal `publish` (verdict `runner ceremony tier classify --paths src,contract.ts,server.ts,worker.ts,web.tsx,.github/workflows/publish.yml,scripts/release.ts,README.md,package.json`, pasted verbatim in Log E1; ceremony `unit-doc+review-change`, verification `review-change`).
+- Verdict JSON: `{"tier":"high","reason":"2 path(s) touch a named high-risk surface: ci (.github/workflows/publish.yml), publish (scripts/release.ts)","reason_kind":"named-high-risk","task_size":{"understood":true,"contained_risk":"named","resumable_from_diff":true,"ceremony":"unit-doc+review-change","verification":"review-change"},"signals":[{"path":".github/workflows/publish.yml","signal":"ci"},{"path":"scripts/release.ts","signal":"publish"}]}`.
+
+## Future
+
+- none — the request defers nothing, and the issue's "next objective after it
+  ships" line (publish-readiness once ERNDL-1375 resolves) is the charter's
+  successor, not this unit's deferred work.
+
+## Future cost
+
+- Future pi releases: absorbed by the consumed core's `pi-parity-sync` — never
+  re-introduced as manual parity units here (binds: every later session on this
+  repo; owner: the retired #11 workflow's replacement prose in the docs step).
+- New NaN models: enter through the overrides table + core catalog tooling only
+  (binds: catalog editors).
+
+## Applicable tests
+
+- `test/*.test.ts` unit suites — sanitizer/cache/media/usage parity against the
+  core engine, the assembled server facet behavior.
+- `test/*.test.tsx` page suite — the assembled web facet (settings, widget
+  gallery, AnswerFoot) under jsdom, no stubs (AC4).
+
+## Known pre-existing issues
+
+- `bun run test:node` node-parity path needs Node 26.15.1 via fnm (INV-013) —
+  affects: this unit's gate receipts (PATH prepended per the guide).
+- Biome lint historically flags `noExplicitAny` in test fixtures — pre-red
+  baseline before each phase (does-not-affect: this unit's src changes; the
+  lint gate is part of every phase's G line).
+
+## Acceptance criteria
+
+Formalized from the issue's "Suggested acceptance criteria" (the owner's own
+scenario list, forge-read 2026-12-28) — frozen at triage; `ac-hash:` recorded.
+
+- **AC1 — Engine swapped.** The plugin builds and gates green with
+  `pi-provider-core` exact-pinned (`1.12.1`) as a runtime dependency; the
+  hand-written engine modules listed in Impact are deleted and their imports
+  redirect to the bare root (`rg` per retired module name → 0 references);
+  `bun run check` + `bun run test` exit 0. Validator: `bun run check && bun
+  run test` exits 0; `rg -l 'src/(openai-compat-sanitizer|context-overflow-classifier|reasoning-only-stream-guard|attribution|base-url|nan-requests|value-utils|nan-catalog-types)\.ts' src/ *.ts *.tsx test/` → 0 hits.
+- **AC2 — Catalog is the only maintained asset.** Rows + overrides regenerate
+  through the core's catalog tooling (`applyOverrides`/`validateCatalog`/
+  `deriveTwins`) in the repo's current shapes (incl. `reasoningEffortValues`,
+  `thinkingLevelMap`, `promptCache` tiers, `toolsRequireEffortNone`/
+  `toolsNeverOnChat`, twin derivation); every provenance note survives intact
+  (a note-count diff between the pre-fold snapshot and the post-fold one shows
+  no loss); accessors (`isDedicatedModelId`, `responsesTwinBaseId`,
+  `chatCompletionsToolPolicyFor`, `NON_CHAT_MODEL_IDS`) are injected via
+  `setCatalogAccess` and their behavior is pinned by a unit test.
+- **AC3 — Catalog deltas folded.** The 2026-12-28 rates table (18 rows) lands
+  in the notes (changed + first-published), each updated/first-published rate
+  carrying the dashboard provenance + the 2026-12-28 date; the 3 not-listed
+  models are verified against a live `GET /v1/models` read before anything
+  drops; `cost` stays 0 everywhere; S1a holds — both un-published tiers
+  (Claude 1-hour cache, GPT long-context >272K) keep their recorded values
+  marked with the re-verify-owed note, and no derived value is folded.
+- **AC4 — Facets assembled via the core.** Contract (v2 kind), server facet,
+  worker facet, web facet, images (NaN image envelope), audio (NaN voices/
+  endpoints), usage (NaN quota table) and the widget render through the core;
+  the kind still signs in; `test/server.test.ts` and the page suite assert
+  against the assembled plugin, not stubs.
+- **AC5 — Version-coupled CI retired.** `pi_align`/`confirm_pi_align` inputs
+  and the pi-line version policy are gone from publish.yml and
+  `scripts/release.ts` (`rg -c 'pi_align|pi-align|INPUT_PI_ALIGN'` → 0 in both
+  files); the AGENTS.md peer-law row is updated through resolve-repository-state
+  (commit referencing the frozen-fact change); a changeset fragment documents
+  the engine swap as consumer-visible.
+- **AC6 — Surface stays honest.** README (install + peer line from the
+  consumed core release), `docs/CAPABILITIES.md` and the roadmap/fix carriers
+  are updated; attribution still answers `gtrabanco/pi-roam-nan-harness`
+  (pariety test on the injected identity, INV-011); no capability from the
+  issue's diff table is silently dropped (each table row names its new home in
+  the integration-surfaces table or an explicit n/a with reason).
+
+## Tasks
+
+- P1 — Dependency swap-in: add `pi-provider-core` exact-pin `1.12.1` to
+  dependencies (+ `bun.lock`), raise the kit devDep `@earendil-works/pi-roam`
+  to exact `1.12.0`, verify `bun install` + `postinstall` patch still pass and
+  the core resolves in a smoke import (validator: `bun run build` exits 0)
+  (Implements: S1)
+   - Relevant files: package.json, bun.lock, src/, contract.ts
+- P2 — Install the seams at catalog-data level: `activateProfile` (NaN profile
+  with the measured signals incl. `coldCacheCeilingTokens: 200_000`,
+  `packageName: "pi-roam-nan-harness"`), `setCatalogAccess` (generatedModels +
+  accessors + measuredPins) and `setCatalogMeta` in a new `src/nan-engine.ts`;
+  move the measured accessors out of `src/fetch-models.ts` into the catalog
+  data module (validator: `bun test test/catalog-prompt-cache.test.ts` exits 0)
+  (Implements: S2)
+   - Relevant files: src/nan-engine.ts, src/fetch-models.ts, src/nan-catalog.ts
+- P3 — Adopt the core's catalog tooling for the snapshot+overrides pipeline:
+  regenerate `src/nan-catalog.generated.ts` through `generateCatalog`/
+  `applyOverrides` with `src/nan-catalog-overrides.ts` as the single source,
+  `deriveTwins` for the `-responses` twins, `parseCatalogSource` readback
+  validated; every provenance note byte-identical (validator: `bun run
+  generate-catalog` exits 0 and `git diff --numstat src/nan-catalog.generated.ts`
+  shows notes untouched) (Implements: S2)
+   - Relevant files: src/nan-catalog.generated.ts, src/nan-catalog-overrides.ts, scripts/
+- P4 — Replace the engine: delete the retired modules (Impact list), redirect
+  `src/nan-catalog.ts`'s remaining pieces to the core, adopt
+  `createNanCompatibleProvider` in the worker facet's request composition with
+  `sinkMode: "none"`; parity tests for sanitizer/cache/overflow/guard behavior
+  carried from the deleted suite files, red-first re-run (validator: `bun test
+  test/sanitizer-cache.test.ts` exits 0) (Implements: S1, S5)
+   - Relevant files: src/nan-requests.ts (deleted), src/openai-compat-sanitizer.ts (deleted), src/context-overflow-classifier.ts (deleted), src/reasoning-only-stream-guard.ts (deleted), src/attribution.ts (deleted), src/base-url.ts (deleted), src/value-utils.ts (deleted), src/nan-catalog.ts, worker.ts, src/worker/
+- P5 — Facets through the core kit: `defineModelProviderContract` + the kind
+  schemas, `defineRoamServerFacet`, `defineRoamWorkerFacet` +
+  `workerHarnessPart`, `defineRoamAudioEngine` with NaN voices/endpoints, the
+  core usage module with the NaN quota table injected, the typed-images
+  counterpart with the NaN canvas envelope, widget gallery + `AnswerFoot` +
+  `widgetTheme` with the NaN theme; delete `src/server/*`, `src/worker/*`,
+  `src/web/*` internals the core replaces, keeping the NaN data modules they
+  injected (validator: `bun test test/server.test.ts` exits 0) (Implements: S2,
+  S5, and AC4's assembled-plugin wording)
+   - Relevant files: contract.ts, server.ts, worker.ts, web.tsx, src/server/ (deleted), src/worker/ (deleted), src/web/ (deleted), src/nan-usage.ts, src/nan-images.ts, src/nan-dedicated/endpoints.ts
+- P6 — Fold the 2026-12-28 deltas (AC3): 18 dashboard rows into the overrides
+  notes (provenance + date per row), the 3 not-listed ids verified against the
+  live `/v1/models` read (kept unless the live list drops them), both S1a
+  tiers carry the owed-verification note, snapshot regenerated + notes-count
+  check, `cost` columns untouched (validator: `bun run generate-catalog` exits
+  0 and the note-count test in `test/catalog-prompt-cache.test.ts` exits 0)
+  (Implements: S3, S1a)
+   - Relevant files: src/nan-catalog-overrides.ts, src/nan-catalog.generated.ts, test/catalog-prompt-cache.test.ts
+- P7 — Retire the version-coupled CI + peer law (AC5): publish.yml
+  `pi_align`/`confirm_pi_align` inputs and gates removed; `scripts/release.ts`
+  `--pi-align`/`--confirm-pi-align` handling removed; the AGENTS.md peer-row +
+  frozen REPOSITORY_STATE fact updated through `resolve-repository-state`
+  (validator: `bunlint scripts/release.ts && rg -c 'pi_align|confirm_pi_align|pi-align' .github/workflows/publish.yml scripts/release.ts` → 0)
+  (Implements: S4)
+   - Relevant files: .github/workflows/publish.yml, scripts/release.ts, AGENTS.md, docs/workflow/REPOSITORY_STATE.md
+- P8 — Verification: full gate + both suites green at the unit head; retired
+  module names sweep → 0; attribution identity test still green (validator:
+  `bun run check && bun run test` exits 0) (Implements: S5)
+   - Relevant files: test/, src/
+
+### Planning evidence
+
+| id | claim | source | certainty |
+|---|---|---|---|
+| PE-001 | `pi-provider-core@1.12.1` published, MIT, exports the four namespaces the unit imports | npm view 2026-12-28 (INV-003) | confirmed |
+| PE-002 | The core's NaN profile defaults (`envPrefix NAN`, base URL, signals) serve this repo without a profile fork | core README §1 (INV-004) | confirmed |
+| PE-003 | The emitted snapshot's entry shape is byte-compatible field-for-field with the core's `GeneratedModelEntry` | core catalog-entry.ts + `src/nan-catalog.generated.ts:16+` (INV-006) | confirmed |
+| PE-004 | Every engine module this unit deletes has a named core replacement in the issue's module map | forge-read issue 13 §module-by-module | confirmed |
+| PE-005 | Attribution identity via the core answers the core's package.json version — the repo-side identity (name + this package's version) needs the profile `packageName` + a version-resolution statement or the configured gate; parity test pins the observable header value | core attribution.ts:46,66-78 (INV-011) | confirmed |
+| PE-006 | The widget gallery and AnswerFoot enter only through lazy doors; the page suite may need `loadWidgetGallery()` resolution before assertions — a devDep-kit compatibility point the executor verifies (bundle rule: plugin facets forbid dynamic `import()`) | core §pi-roam namespace + repo memory (`pi-roam-nan-provider-build`) | inferred |
+| PE-007 | Node 26.15.1 (fnm bin) must precede PATH for the plugin-check step | `docs/workflow/REPOSITORY_STATE.md` F-13 (INV-013) | confirmed |
+
+### Obligations
+
+| id | authority | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | AC1 (issue) | retired modules leave the tree, imports redirect to the bare root | P4 | P4 | executor | `rg -l` sweep → 0 | E-row with counts | planned |
+| O2 | AC2 (issue) | every provenance note survives the regeneration byte-identical | P3 | P3 | executor | note-count diff = 0 | E-row with the count | planned |
+| O3 | AC3 + S1a (issue) | no derived rate value folded; both owed tiers marked | P6 | P6 | executor | the note-count test asserts the owed markers | E-row + test output | planned |
+| O4 | AC4 (issue) | facets render through the core; kind still signs in; no stubs | P5 | P5 | executor | assembled-plugin test run | E-row exit 0 | planned |
+| O5 | AC5 (issue) | CI inputs gone; peer law row updated through resolve-repository-state, no hand edit | P7 | P7 | executor | `rg -c` sweep → 0 + the resolution commit | E-row + commit sha | planned |
+| O6 | AC6 (issue) | attribution header value identity stays this package | P4 | P4 | executor | parity test green | E-row output | planned |
+| O7 | issue risk row | devDep kit pin stays exact (page suite against the real kit) | P1 | P1 | executor | package.json exact `1.12.0` | E-row | planned |
+| O8 | INV-019 (core README) | imports only bare `pi-provider-core` + `/pi-roam`, never a `@earendil-works/pi-ai` subpath | P4 | P4 | executor | `rg '@earendil-works/pi-ai' src/ *.ts *.tsx` → 0 outside the allowed kit devDep usage | E-row | planned |
+
+## Triaged steps
+
+> Pending — the paste happens after the unit doc exists for the router
+> (`runner unit-route --triage 13`), then this section carries the block
+> verbatim.
+
+## Findings
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+- **L1** — 2026-12-28, the request, verbatim:
+  ```
+  unit-lane --from-issue #13   (owner invoked; the relay-seam answer "use relay legs to make the feature" recorded D2)
+  ```
+- **E1** — 2026-12-28, `runner ceremony tier classify --paths src,contract.ts,server.ts,worker.ts,web.tsx,.github/workflows/publish.yml,scripts/release.ts,README.md,package.json` · exit 0 · `tier: high` (signals: ci, publish) — the unit's own tier, quoted in Risk tier.
+- **D2** — 2026-12-28, lane transport decision (recorded by the owner's message,
+  no ASK needed): **relay legs** — the routing stays
+  `execute-phase → qdiv0/subscription:deepseek/deepseek-v4.1-flash-1214 (thinking off)`,
+  `unit-lane → qdiv0/unlimited:z.ai/glm-5.3-flash (thinking max)`.
+
+## Next
+
+Paste the triage block, then bootstrap the Relay packet and dispatch leg 1.
+
+## References
+
+- Issue #13 (gtrabanco/pi-roam-nan-harness) — the construction contract
+- #11 (deprecated), PR #12 (obsolete)
+- pi-provider-core: npm `pi-provider-core@1.12.1`, README fetched 2026-12-28
+- Charter: active objective (this unit completes it)
+- Memory: `unit/13-pi-provider-core-adoption/issue-prep` (issue-prep session)
