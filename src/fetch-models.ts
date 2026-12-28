@@ -3,10 +3,11 @@
  *
  * Two layers, composed at every read:
  *
- *  1. Committed snapshot — `scripts/models.generated.ts`, generated offline
- *     from `scripts/manual-overrides.ts` (the single source of every capability
- *     models.dev used to provide). It decides modalities, reasoning, the effort
- *     ladder, the max-tokens field and the compat flags.
+ *  1. Committed snapshot — `src/nan-catalog.generated.ts`, generated offline
+ *     from `src/nan-catalog-overrides.ts` through `pi-provider-core`'s catalog
+ *     tooling (the single source of every capability models.dev used to
+ *     provide). It decides modalities, reasoning, the effort ladder, the
+ *     max-tokens field and the compat flags.
  *
  *  2. Runtime fetch of the provider's own `GET /models`. The endpoint reports
  *     more than ids: `mode` (`chat`, `embedding`, `rerank`, `audio_speech`,
@@ -35,83 +36,39 @@ import type {
 	ImageModel,
 	Model,
 	ModelPromptCache,
-	OpenAICompletionsCompat,
 	ThinkingLevelMap,
 } from "@earendil-works/pi-roam/v1/worker";
-import { withProviderAttribution } from "./attribution.ts";
+import { type GeneratedModelEntry, withProviderAttribution } from "pi-provider-core";
+import {
+	applyMeasuredPin,
+	catalogFallbackToolPolicy,
+	catalogToolPolicyNeverOnChatPins,
+	catalogToolPolicyPins,
+	type ChatCompletionsToolPolicy,
+	DEDICATED_MODEL_PREFIX,
+	isDedicatedModelId,
+	MEASURED_PINS,
+	NON_CHAT_MODEL_IDS,
+	responsesTwinBaseId,
+} from "./nan-catalog.ts";
 import { GENERATED_CATALOG_META, NAN_GENERATED_MODELS } from "./nan-catalog.generated.ts";
-import { DEDICATED_MODELS_TIMEOUT_MS, fetchDedicatedEndpoints } from "./nan-dedicated/endpoints.ts";
+import { DEDICATED_MODELS_TIMEOUT_MS, fetchDedicatedEndpoints } from "./nan-dedicated-endpoints.ts";
 
+export {
+	applyMeasuredPin,
+	catalogFallbackToolPolicy,
+	catalogToolPolicyNeverOnChatPins,
+	catalogToolPolicyPins,
+	type ChatCompletionsToolPolicy,
+	DEDICATED_MODEL_PREFIX,
+	isDedicatedModelId,
+	MEASURED_PINS,
+	NON_CHAT_MODEL_IDS,
+	responsesTwinBaseId,
+};
 export { NAN_GENERATED_MODELS };
 
-export type { Model };
-
-/**
- * Serializable model definition in the generated fallback catalog
- * (scripts/models.generated.ts). Lives here so the generator (scripts/) and
- * the runtime share one definition without a circular type alias.
- */
-export interface GeneratedModelEntry {
-	id: string;
-	name: string;
-	reasoning: boolean;
-	input: ("text" | "image")[];
-	cost: {
-		input: number;
-		output: number;
-		cacheRead: number;
-		cacheWrite: number;
-	};
-	contextWindow: number;
-	maxTokens: number;
-	/**
-	 * Reasoning effort values as declared by NaN docs.
-	 * An empty array means the parameter is accepted but depth is not
-	 * adjustable by the user — the model manages its own reasoning depth.
-	 * An undefined array means the field was not set (legacy / uncatalogued).
-	 */
-	reasoningEffortValues?: string[];
-	/**
-	 * Mapping from pi-ai's user-facing thinking levels to model-specific effort
-	 * strings. When `reasoning: "off"` maps to undefined in pi-ai,
-	 * thinkingLevelMap.off supplies the effort value that NaN understands
-	 * (e.g. "none" for deepseek-v4-flash, "minimal" for glm5.3-flash).
-	 * Without this, no reasoning_effort is sent and NaN does NOT disable
-	 * reasoning, causing runaway reasoning (issue #16).
-	 */
-	thinkingLevelMap?: ThinkingLevelMap;
-	/** Compat applied to every NaN-compatible model (LiteLLM-confirmed, see scripts/generate-models.ts). */
-	compat?: OpenAICompletionsCompat;
-	/** Prompt cache lifetimes per retention tier (seconds); see nan-catalog-types.ts. */
-	promptCache?: ModelPromptCache;
-	/**
-	 * pi-ai streaming API this model's requests ride. Default (undefined) is
-	 * the classic `openai-completions` route; `"openai-responses"` (issue #110)
-	 * streams through pi-ai's Responses API so the closed GPT trio and
-	 * `glm5.4` can carry tools with reasoning on. Only these two values are
-	 * emitted; anything else fails generation.
-	 */
-	api?: "openai-completions" | "openai-responses";
-	/**
-	 * The model's chat function tools are accepted on `/v1/chat/completions`
-	 * ONLY when the request's effective `reasoning_effort` is `none`
-	 * (`gpt-6.1-terra`, issue #110). The provider then reads the outgoing
-	 * payload's own field instead of dropping `tools` unconditionally.
-	 */
-	toolsRequireEffortNone?: boolean;
-	/** Chat function tools are rejected on `/v1/chat/completions` for every effort (issue #110 pin). */
-	toolsNeverOnChat?: boolean;
-	/** Base chat id of a `-responses` twin; the outgoing payload's `model` is rewritten to it (issue #114). */
-	twinBaseId?: string;
-	/** Provenance notes for values overriding models.dev or needing manual confirmation. */
-	notes?: string[];
-	/**
-	 * Raw models.dev model object (provider `nan`) preserved verbatim so every
-	 * documented property survives generation — quotas, tiers, release dates,
-	 * reasoning options, attachment flags, etc. Informational only.
-	 */
-	extras?: Record<string, unknown>;
-}
+export type { GeneratedModelEntry, Model };
 
 /** pi-ai streaming API used for every NaN-compatible provider. */
 export const NAN_COMPAT_API = "openai-completions" as const;
@@ -128,51 +85,6 @@ export const UNKNOWN_MODEL_LIMITS = {
 
 /** Timeout for the live /models fetch; matches the pi-synthetic-provider precedent (~3s). */
 export const DEFAULT_MODELS_TIMEOUT_MS = 3_000;
-
-/**
- * pi-ai model ids for the account's active Dedicated GPU endpoints start with
- * this prefix (the wire's own stable selector `dedicated/<endpoint_uuid>`;
- * `GET /dedicated/v1/models`, verified 2026-12-21). Chat with them rides the
- * regular `/v1/chat/completions` URL with the personal key, billed to the GPU
- * balance — the sanitizer's dedicated mode keys on this prefix (see
- * `SanitizerOptions.dedicated` in `src/openai-compat-sanitizer.ts`).
- *
- * The prefix is the ROUTE marker, not a compat key: nothing on the shared
- * wire asserts a dedicated id, and the dedicated list rows carry no
- * capability fields at all (OpenAPI `DedicatedModelList.Item`).
- */
-export const DEDICATED_MODEL_PREFIX = "dedicated/" as const;
-
-/** Whether a pi-ai model id names a dedicated GPU endpoint. */
-export function isDedicatedModelId(id: string): boolean {
-	return id.startsWith(DEDICATED_MODEL_PREFIX) && id.length > DEDICATED_MODEL_PREFIX.length;
-}
-
-/**
- * Live endpoint IDs classified as non-chat and excluded from the registered
- * model set. Keys are model ids; values are provenance reasons citing the
- * source that designated the endpoint as non-chat.
- *
- * Source: https://nan.builders/docs/models (checked 2026-10-01), plus
- * qwen-image-2.1: https://models.dev API `limit.output: 0` (checked 2026-09-29),
- * and minimax-h3: live `GET /v1/models` + models.dev output modality video
- * (checked 2026-11-10).
- * These are MCP-bridge territory (embedding / rerank / TTS / STT / image or
- * video generation), not chat catalog models — see AGENTS.md classification notes
- * and issue #15.
- */
-export const NON_CHAT_MODEL_IDS: Readonly<Record<string, string>> = {
-	"qwen3-embedding": "embedding endpoint (https://nan.builders/docs/models, checked 2026-10-01) — not a chat model",
-	rerank: "rerank endpoint (https://nan.builders/docs/models, checked 2026-10-01) — not a chat model",
-	kokoro: "text-to-speech (TTS) endpoint (https://nan.builders/docs/models, checked 2026-10-01) — not a chat model",
-	whisper: "speech-to-text (STT) endpoint (https://nan.builders/docs/models, checked 2026-10-01) — not a chat model",
-	"flux-2-klein":
-		"image generation endpoint (https://nan.builders/docs/models, checked 2026-10-01) — not a chat model",
-	"qwen-image-2.1":
-		"image-generation model (text→image; output modality image) documented in https://nan.builders/docs/models and https://nan.builders/openapi.json (checked 2026-09-29) — not a chat model, out of the static chat catalog (models.dev reports limit.output 0)",
-	"minimax-h3":
-		'video-generation model (output modality video): listed by the live GET https://api.nan.builders/v1/models with owned_by "nan" (checked 2026-11-10) next to flux-2-klein and qwen-image-2.1, and models.dev (vercel/minimax/minimax-h3, "MiniMax H3", https://models.dev/api.json, checked 2026-11-10) reports output video — not a chat model',
-} as const;
 
 export interface CatalogSource {
 	/** Provider id as registered in pi, e.g. "nan". */
@@ -349,37 +261,6 @@ export const NON_CHAT_MODES: ReadonlySet<string> = new Set([
 	"image_generation",
 	"video_generation",
 ]);
-
-/**
- * Measured pins that beat the wire, keyed by model id (issue #101 S6).
- *
- * The endpoint is the authority for limits (a live measurement always wins over
- * a document), but the endpoint can advertise a boundary it does not enforce.
- * `mimo-v2.6-flash` is that case: `/v1/models` reports `context_window:
- * 1,050,000` while four boundary probes (issue #73, second comment, 2026-12-11)
- * all answered HTTP 200 with `prompt_tokens: 1,048,570` and a truncated tail —
- * the gateway clamps input at 2^20 = 1,048,576. Serving the advertised number
- * would let pi build a request the gateway silently cuts.
- *
- * One cell, one model, with its citation: this is not a policy for second-
- * guessing the endpoint.
- */
-export const MEASURED_PINS: Readonly<Record<string, { contextWindow?: number; maxTokens?: number }>> = {
-	"mimo-v2.6-flash": { contextWindow: 1_048_576 },
-};
-
-/** Apply a measured pin over the wire's numbers for one id. */
-function applyMeasuredPin<T extends { id: string; contextWindow?: number; maxTokens?: number }>(
-	model: T,
-	pinId: string = model.id,
-): T {
-	const pin = MEASURED_PINS[pinId];
-	if (!pin) return model;
-	const next = { ...model };
-	if (pin.contextWindow !== undefined) next.contextWindow = pin.contextWindow;
-	if (pin.maxTokens !== undefined) next.maxTokens = pin.maxTokens;
-	return next;
-}
 
 function positiveTokenCount(value: unknown): number | undefined {
 	return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined;
@@ -711,53 +592,7 @@ export function chatCompletionsToolsFor(modelId: string): boolean | undefined {
  *   2026-12-15 re-measured it — issue #110). The payload's own
  *   `reasoning_effort` decides at sanitize time.
  */
-export type ChatCompletionsToolPolicy = "keep" | "drop" | "drop-unless-effort-none";
-
-/**
- * Catalog ids whose chat function tools are accepted only at effort `none`
- * (`toolsRequireEffortNone` on the generated entry — the manual pin lives in
- * the id's MANUAL_OVERRIDES block; issue #110).
- */
-export function catalogToolPolicyPins(): ReadonlySet<string> {
-	const ids = new Set<string>();
-	for (const entry of NAN_GENERATED_MODELS) {
-		if (entry.toolsRequireEffortNone === true) ids.add(entry.id);
-	}
-	return ids;
-}
-
 const effortNoneToolModels = (): ReadonlySet<string> => catalogToolPolicyPins();
-
-/** Catalog ids whose chat function tools are rejected at every effort (issue #110). */
-export function catalogToolPolicyNeverOnChatPins(): ReadonlySet<string> {
-	const ids = new Set<string>();
-	for (const entry of NAN_GENERATED_MODELS) {
-		if (entry.toolsNeverOnChat === true) ids.add(entry.id);
-	}
-	return ids;
-}
-
-/**
- * Policy when no live `/v1/models` row is loaded for the model (the session
- * serves the catalog from the persisted store cache, issue #114): the catalog
- * pins still answer for the models NaN measured, everything else keeps the
- * unmeasured `keep` of the #101 fallback.
- */
-function catalogFallbackToolPolicy(modelId: string): ChatCompletionsToolPolicy {
-	if (effortNoneToolModels().has(modelId)) return "drop-unless-effort-none";
-	if (catalogToolPolicyNeverOnChatPins().has(modelId)) return "drop";
-	return "keep";
-}
-
-/**
- * Base chat id of a `-responses` twin (issue #114): `undefined` for anything
- * else, so the caller only rewrites the ids that carry a `twinBaseId` pin.
- */
-export function responsesTwinBaseId(modelId: string): string | undefined {
-	if (!modelId.endsWith("-responses")) return undefined;
-	const entry = NAN_GENERATED_MODELS.find((candidate) => candidate.id === modelId);
-	return entry?.twinBaseId;
-}
 
 export function chatCompletionsToolPolicyFor(modelId: string): ChatCompletionsToolPolicy {
 	const endpoints = liveCapabilities.get(modelId)?.functionCallingEndpoints;

@@ -1,9 +1,9 @@
 /**
  * MANUAL_OVERRIDES — the catalog's single source of capability data.
  *
- * `scripts/generate-models.ts` reads this table and emits
- * `scripts/models.generated.ts`; nothing else describes a NaN chat model at
- * build time. models.dev is no longer consulted (maintainer decision
+ * `scripts/generate-catalog.ts` reads this table through `pi-provider-core`'s
+ * catalog tooling and emits `src/nan-catalog.generated.ts`; nothing else
+ * describes a NaN chat model at build time. models.dev is no longer consulted (maintainer decision
  * 2026-12-04): it is updated by hand, lags days behind a NaN launch, and was
  * unavailable exactly when a new model had to ship.
  *
@@ -163,8 +163,8 @@ export interface ManualModelOverride {
  * `reasoning_effort_values` field — only `reasoning_options` — so these lists
  * are hand-maintained from https://nan.builders/docs/models#controlling-reasoning.
  *
- * One source only: `scripts/generate-models.ts` reads them from the override and
- * has no fallback map of its own.
+ * One source only: `scripts/generate-catalog.ts` reads them from the override
+ * and has no fallback map of its own.
  *
  * A model with `reasoningEffortValues: []` accepts the parameter but manages its
  * own reasoning depth — it is never an error to send a value. `thinkingLevelMap.off`
@@ -217,6 +217,31 @@ const MIMO_DETAIL_NOTE =
  * `minimal`, issue #16), and the two models the docs keep outside the contract
  * do not map `none` at all.
  */
+/**
+ * The 2026-12-28 credit-rate fold (issue #13, AC3 + S1a).
+ *
+ * The dashboard rate table was checked 2026-12-28 (https://nan.builders/credits,
+ * the "Compare plans" rate card, whose models list is the rates page) and every
+ * published rate lands in the note of the model it prices. The rates are credit
+ * rates, not per-token USD: `cost` stays 0 everywhere (2026-11-17 credit-pool
+ * decision) and no derived value is folded — no USD→credit conversion, no tier
+ * extrapolation. The three ids the rates page leaves out were verified against
+ * the live GET https://api.nan.builders/v1/models read (2026-12-28): `gemma4`
+ * and `qwen4-35b-a3b` are still listed and stay; `qwen3.6` is gone (retired
+ * from api.nan.builders on 2026-12-23, and a chat completion to that id answers
+ * HTTP 400 "has been retired") and its entry is retired with it.
+ *
+ * Two tiers stay UN-PUBLISHED (S1a): the Claude 1-hour cache rate and the GPT
+ * long-context (over 272,000 tokens) rate. Their previously recorded values are
+ * kept below and each note carries `re-verify owed 2026-12-28 (issue #13 deltas
+ * note)` — nothing derived from either tier is folded until the docs page is
+ * re-checked.
+ */
+const RATES_2026_12_28 = " Rates: the dashboard's rate table (https://nan.builders/credits, checked 2026-12-28)";
+
+/** The S1a owed re-verification marker both un-published tiers carry. */
+const OWED_RATE_REVERIFY = " re-verify owed 2026-12-28 (issue #13 deltas note)";
+
 /**
  * Provenance sentence for the limits the gateway reports about itself.
  * The live `/v1/models` numbers win at runtime, so the snapshot records them
@@ -297,6 +322,7 @@ const LARGER_MODELS: Record<string, ManualModelOverride> = {
 			LIVE_LIMITS_NOTE +
 			" 1,000,000 context / 131,000 max output, which is what the gateway enforces (the card's '131K' is that same ceiling, written rounded). contextWindow 1,000,000: the card says '1M token context' and both first-party vendor entries on models.dev (vercel/alibaba/qwen4-max and openrouter/qwen/qwen4-max) say 1,000,000 — the smaller of that and NaN's 1M = 1,048,576 convention (https://nan.builders/docs/pi), the same rule qwen3.8-max follows. maxTokens 131,000: the card says 'Max answer 131K tokens' and the reasoning section says 'max_tokens bounds the total, reasoning plus answer, up to 131,000' — the gateway's own number, which the live endpoint reports, so no rounding is applied in either direction. input text+image and reasoning true per the card. Reasoning: the card says 'reasoning_effort: none turns it off · minimal to max', and the reasoning section repeats that none turns it off on this model, so reasoningEffortValues declares the documented ladder and thinkingLevelMap { off: 'none' } supplies the off switch when pi maps reasoning:'off' to undefined." +
 			LARGER_MODEL_NOTE_SUFFIX +
+			RATES_2026_12_28 + ": 70.65 credits per 1M input tokens, 3.55 per 1M cached input, 212.00 per 1M output (first published rate). cost stays 0; read the rates from this note." +
 			MID_CONVO_PROBE_2026_12_11 +
 			MID_CONVO_TOOL_ADDITIONS_NOTE,
 	},
@@ -314,7 +340,8 @@ const LARGER_MODELS: Record<string, ManualModelOverride> = {
 			"Hy4 Flash, Tencent's fast Hunyuan 4, documented in https://nan.builders/docs/models (checked 2026-11-17) and listed by the live GET https://api.nan.builders/v1/models (checked 2026-11-17); models.dev provider nan does not list it." +
 			LIVE_LIMITS_NOTE +
 			" 1,000,000 context / 64,000 max output; the card's '1M / 64K' rounds up to 1,048,576 / 65,536, which is what the docs state. contextWindow 1,048,576: the card says '1M token context' and NaN's 1M convention is 1,048,576 (https://nan.builders/docs/pi), which the first-party models.dev entry openrouter/tencent/hy4-flash also reports. maxTokens 65,536: the card says 'Max answer 64K tokens' (64K = 65,536), and its reasoning section says 'max_tokens bounds reasoning plus answer, up to 64,000', so the classic max_tokens field stays. input text+image and reasoning true per the card ('Tool calling and reasoning'). Reasoning: the docs describe this model as 'reasons by default, with no default level applied ... To turn reasoning off send reasoning_effort: none; the model ignores enable_thinking on its own'. The catalog declares the full documented ladder and `off` maps to 'none'; a level the gateway ignores is harmless, while a missing map entry would make it unselectable in pi. supportsMidConvoSystemMessages true: probed live on 2026-12-11 with the issue #58 §2 battery (4 calls, ~1,150–1,510 prompt tokens, max_tokens 16, deterministic ~170-word system head): warm1 and warm2 answered 200, and the IN-PLACE shape (system B kept mid-conversation) answered 200 with 1,024 cached prompt tokens on a 1,507-token prompt against COLLAPSE's 0 — accepted, and never worse than the collapsed form, so the catalog keeps the ON default instead of the pre-adoption collapse." +
-			LARGER_MODEL_NOTE_SUFFIX,
+			LARGER_MODEL_NOTE_SUFFIX +
+			RATES_2026_12_28 + ": 10.50 credits per 1M input tokens, 0.21 per 1M cached input, 42.00 per 1M output (first published rate, the same rates as deepseek-v4-flash). cost stays 0; read the rates from this note.",
 	},
 	"kimi-k3.1-pro": {
 		name: "Kimi K3.1 Pro",
@@ -328,6 +355,7 @@ const LARGER_MODELS: Record<string, ManualModelOverride> = {
 		note:
 			"Kimi K3.1 Pro, documented in https://nan.builders/docs/models (checked 2026-11-17; models.dev provider nan lists it since 2026-11-10). contextWindow 1,048,576 ('1M token context') and maxTokens 1,048,576 ('Max answer 1M tokens', which models.dev nan reports as limit.output) — pi-ai clamps the outgoing budget with clampMaxTokensToContext, so declaring the documented maximum never sends an over-context max_tokens. input text+image per the card. Reasoning: the card only says 'Reasoning model', and the docs keep this model out of the effort contract while stating that the `none` aliases are NOT mapped on it, so the catalog declares the steering ladder (minimal..max) so pi can select a level, but no `off` entry: `thinking: off` sends no reasoning_effort and the model's own behaviour decides, which is what its docs describe." +
 			LARGER_MODEL_NOTE_SUFFIX +
+			RATES_2026_12_28 + ": 100.00 credits per 1M input tokens, 10.00 per 1M cached input, 500.00 per 1M output and 100.00 per 1M cache write (first published rate + cache-write row). cost stays 0; read the rates from this note." +
 			MID_CONVO_PROBE_2026_12_11,
 	},
 	"qwen3.8-max": {
@@ -342,6 +370,7 @@ const LARGER_MODELS: Record<string, ManualModelOverride> = {
 		note:
 			"Qwen3.8 Max, documented in https://nan.builders/docs/models (checked 2026-11-17; models.dev provider nan lists it since 2026-11-10). contextWindow 1,000,000: the card says '1M token context' and the first-party vendor value on models.dev provider alibaba (qwen3.8-max) is 1,000,000 — the smaller of that and NaN's 1M = 1,048,576 convention (https://nan.builders/docs/pi). maxTokens 131,072: the card says 'Max answer 131K tokens'. maxTokensField: the classic max_tokens field, no override. This entry carried max_completion_tokens from 2026-11-17 on the card's 'max_tokens only bounds the visible answer' sentence; a 32/32 probe (2026-12-11) showed reasoning cut at the ceiling, and NaN support confirmed on 2026-12-14 that their visible_answer value for this model was NOT measured by them and that it should be treated as total until they re-measure (issue #73, item 4; issue #101 S16). The sanitizer's per-model exemption remains for a models.json opt-in, but no catalog entry uses it. input text+image per the card. Reasoning: the docs say 'none turns it off' for this model, so reasoningEffortValues declares 'none' and thinkingLevelMap { off: 'none' } sends it when pi maps reasoning:'off' to undefined." +
 			LARGER_MODEL_NOTE_SUFFIX +
+			RATES_2026_12_28 + ": 120.00 credits per 1M input tokens, 15.00 per 1M cached input, 360.00 per 1M output (first published rate). cost stays 0; read the rates from this note." +
 			MID_CONVO_PROBE_2026_12_11,
 	},
 	"deepseek-v4-pro": {
@@ -355,7 +384,8 @@ const LARGER_MODELS: Record<string, ManualModelOverride> = {
 		thinkingLevelMap: { ...STEERING_THINKING_MAP },
 		note:
 			"DeepSeek V4-Pro (0813 version), documented in https://nan.builders/docs/models (checked 2026-11-17; models.dev provider nan lists it since 2026-11-10). contextWindow 1,048,576 ('1M token context'). maxTokens 393,216: the card says 'Max answer 393K tokens', the same 393,216 the docs clamp deepseek-v4-flash to; models.dev nan reports 384,000, so the docs value wins (maintainer instruction: docs are the source of truth). input text only per the card ('text generation & chat · reasoning'). Reasoning: the card only says 'Reasoning model', and the docs state the `none` aliases are NOT mapped on this model, so the steering ladder is declared (minimal..max) but no `off` entry: `thinking: off` sends no reasoning_effort and the model decides. supportsMidConvoSystemMessages false: upstream pi-ai 1.8.0 keeps `chat:deepseek-v4-pro` out of the flag on purpose while its sibling `chat:deepseek-flash` declares it true (#12658, 'gets one merged leading prompt'), so this model follows upstream instead of the catalog default (issue #58)." +
-			LARGER_MODEL_NOTE_SUFFIX,
+			LARGER_MODEL_NOTE_SUFFIX +
+			RATES_2026_12_28 + ": 86.13 credits per 1M input tokens, 2.87 per 1M cached input, 258.39 per 1M output (first published rate; the card now names the '0813 version'). cost stays 0; read the rates from this note.",
 		midConvoSystemMessages: false,
 	},
 	hy4: {
@@ -377,7 +407,8 @@ const LARGER_MODELS: Record<string, ManualModelOverride> = {
 			"Hy4, Tencent's Hunyuan 4, documented in https://nan.builders/docs/models (checked 2026-11-17; models.dev provider nan lists it since 2026-11-10)." +
 			LIVE_LIMITS_NOTE +
 			" 1,000,000 context / 64,000 max output; the card's '1M / 64K' rounds up to 1,048,576 / 65,536. contextWindow 1,048,576 ('1M token context'). maxTokens 65,536: the card says 'Max answer 64K tokens' and models.dev provider nan reports the same 65,536, so it is no longer the flat 32,768 default. input text+image, reasoning true. Reasoning: the card says 'Reasons by default; if you send no reasoning_effort (nor an alias) we apply low, and your own value always wins', and the aliases ARE mapped on this model, so `off` maps to 'none' ('To turn reasoning off, send none ... it works on every model except GLM') and the full ladder is declared. The `minimal` entry forwards to the card's documented application `low` — the level the gateway applies when nothing (nor an alias) is sent — per the resolution rule pi reads every level through (issue #99 advisory A1; the #99 receipt records the same reading). supportsMidConvoSystemMessages true: probed live on 2026-12-11 with the issue #58 §2 battery (4 calls, max_tokens 16, deterministic ~170-word system head): warm1 and warm2 answered 200, and the IN-PLACE shape answered 200 with 1,408 cached prompt tokens on a 1,507-token prompt — identical to COLLAPSE's 1,408 — so it is accepted and never worse than the collapsed form. The `off` map is measured too: with `reasoning_effort: none` the same short prompt returned 0 reasoning tokens (completion 2) against 45 for `minimal` and 48 with the parameter omitted (probed 2026-12-11, ~130 tokens), so the endpoint's absent `supports_none_reasoning_effort` is silence, not a negative — `none` really turns reasoning off on this model." +
-			LARGER_MODEL_NOTE_SUFFIX,
+			LARGER_MODEL_NOTE_SUFFIX +
+			RATES_2026_12_28 + ": 41.70 credits per 1M input tokens, 2.10 per 1M cached input, 125.05 per 1M output (first published rate). cost stays 0; read the rates from this note.",
 	},
 };
 
@@ -418,6 +449,7 @@ const QWEN4_35B_A3B: ManualModelOverride = {
 		"Billing: the card's Billing row reads 'no counter · credits on packs only' and it is 'included in your membership like gemma4', so it is billed like the standard models, not as a larger model. " +
 		"supportsMidConvoSystemMessages stays on the catalog default true: probed live on 2026-12-04 with the issue #58 §2 battery (4 calls on a ~3k-char head and 4 on a ~90k-char head) — the IN-PLACE shape answered 200 with cached prompt tokens 512/624 (small) and 17,152/17,318 (large) against COLLAPSE's 256/624 and 17,152/17,318, so it is accepted and never worse than the collapsed form." +
 		LARGER_MODEL_NOTE_SUFFIX +
+		RATES_2026_12_28 + ": 3.45 credits per 1M input tokens, 0.17 per 1M cached input, 20.7 per 1M output on an account with credit packs only (membership accounts draw no credits; the rates page marks it free). It is not listed by the rates page; the card states the rate and the live GET /v1/models read (checked 2026-12-28) keeps the id in the catalog. cost stays 0; read the rates from this note." +
 		MID_CONVO_TOOL_ADDITIONS_NOTE,
 };
 
@@ -487,7 +519,8 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 			"input text+image per the card ('Vision (image input)'). " +
 			"Reasoning: the card says 'Always reasons (reasoning_effort: low, high, max; none and minimal are applied as low, medium as high, xhigh as max)', so reasoningEffortValues declares exactly those three documented values and thinkingLevelMap maps `off` to 'low' — the level the gateway applies instead of refusing the request — with identity entries for xhigh and max so pi offers them (pi-ai only lists a level a non-null map entry names). `minimal` is mapped to 'low' for the same reason `off` is: the card applies it there. " +
 			"Structured output: json_object and json_schema per the card. Tool calling: function calling with the client's own tools. " +
-			"Billing: the card's Billing row reads 'credits · larger model' and prices it at 70 credits per 1M input tokens, 13 per 1M cached input, 220 per 1M output. cost stays 0 per the 2026-11-17 credit-pool decision (NaN bills credits, not per-token USD); read the rates from this note. " +
+			"Billing: the card's Billing row reads 'credits · larger model' and the dashboard prices it at 80.50 credits per 1M input tokens, 14.95 per 1M cached input, 253.00 per 1M output (was 70 / 13 / 220 — +15% on the 2026-12-28 dashboard). cost stays 0 per the 2026-11-17 credit-pool decision (NaN bills credits, not per-token USD); read the rates from this note. " +
+			RATES_2026_12_28 + "." +
 			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~460-token (the scale retry was not needed) scale §3 requires when a backend reports no cache at ~470 tokens: COLLAPSE answered 200 with 0 cached prompt tokens on a 459-token prompt against IN-PLACE's 448 — a clean gain. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree).",
 	},
 	"gpt-6.1-terra": {
@@ -514,8 +547,10 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 			"Reasoning: 'Reasoning control (reasoning_effort: none turns it off · low to xhigh; minimal is applied as low, max as xhigh)', so reasoningEffortValues declares none/low/medium/high/xhigh and thinkingLevelMap maps `off` to 'none' — this model really can stop reasoning — `minimal` to 'low' (the card's own application of it), and `max` to 'xhigh', the value the card says the gateway applies. " +
 			"Tools: the card says function tools work on /v1/chat/completions ONLY with reasoning_effort none ('with reasoning on, call tools on /v1/responses'), and the reporter's 2026-12-15 live probes re-measured exactly that — 200 with finish_reason tool_calls at none (streaming included), HTTP 400 at low/medium/high/xhigh (issue #110). The 2026-12-14 wire row lists only /v1/responses in function_calling_endpoints, which the #101 addenda turned into an unconditional drop; toolsRequireEffortNone restores the card's condition: tools ride when the payload's resolved effort is none, drop otherwise. With reasoning on use the gpt-6.1-terra-responses twin. Recorded as toolCalling 'openai-tools-reasoning-only' in scripts/model-facts.ts. " +
 			"Structured output: json_schema, and json_object when the prompt mentions JSON. " +
-			"Billing: 'credits · larger model', 50 credits per 1M input tokens, 2.5 per 1M cached input, 250 per 1M output." +
+			"Billing: 'credits · larger model', 125.00 credits per 1M input tokens, 6.25 per 1M cached input, 625.00 per 1M output and 62.50 per 1M cache write (was 50 / 2.5 / 250 — x2.5 on the 2026-12-28 dashboard, plus a cache-write row)." +
 			GPT_LONG_PROMPT_NOTE +
+			RATES_2026_12_28 + "." +
+			OWED_RATE_REVERIFY + " for the GPT long-context (over 272,000 tokens) tier: the recorded long-prompt rate is kept above and nothing derived from it is folded." +
 			" (2x: 100 / 5 / 500). Cost stays 0 per the 2026-11-17 credit-pool decision: NaN bills credits, not per-token USD, and this per-model prompt-length tier is not expressible in pi's flat cost. " +
 			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~5.6k scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens both arms reported 0, and at ~5.6k COLLAPSE reported 0 against IN-PLACE's 5,619 cached prompt tokens — a large gain, the deepseek-v4-flash pattern. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree).",
 	},
@@ -543,8 +578,10 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 			"Reasoning: 'Always reasons (reasoning_effort: low to xhigh; none and minimal are applied as low, max as xhigh)', so reasoningEffortValues declares low/medium/high/xhigh — no 'none', because the gateway never stops reasoning — and thinkingLevelMap maps `off` to 'low' (the level the gateway applies instead of refusing), `minimal` to 'low' (the same application) and `max` to 'xhigh'. " +
 			"Tools: 'Function and custom tools, on /v1/responses only: on /v1/chat/completions a request with function tools answers 400' — pi only speaks /v1/chat/completions, so this model is a plain-chat model in pi (start it with --no-tools); recorded as toolCalling 'responses-only' in scripts/model-facts.ts. " +
 			"Structured output: json_schema, and json_object when the prompt mentions JSON. " +
-			"Billing: 'credits · larger model', 100 credits per 1M input tokens, 5 per 1M cached input, 500 per 1M output." +
+			"Billing: 'credits · larger model', 250.00 credits per 1M input tokens, 12.50 per 1M cached input, 1250.00 per 1M output and 125.00 per 1M cache write (was 100 / 5 / 500 — x2.5 on the 2026-12-28 dashboard, plus a cache-write row)." +
 			GPT_LONG_PROMPT_NOTE +
+			RATES_2026_12_28 + "." +
+			OWED_RATE_REVERIFY + " for the GPT long-context (over 272,000 tokens) tier: the recorded long-prompt rate is kept above and nothing derived from it is folded." +
 			" (200 / 10 / 750). Cost stays 0 per the 2026-11-17 credit-pool decision. " +
 			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~5.6k scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens both arms reported 0, and at ~5.6k COLLAPSE reported 0 against IN-PLACE's 5,619 cached prompt tokens — a large gain. Only the mid-conversation system leg applies: this model answers 400 to client function tools on /v1/chat/completions. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree).",
 	},
@@ -572,8 +609,10 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 			"Reasoning: identical to gpt-6.1-sol — 'Always reasons (reasoning_effort: low to xhigh; none and minimal are applied as low, max as xhigh)' — so the ladder is low/medium/high/xhigh and thinkingLevelMap maps `off` and `minimal` to 'low' and `max` to 'xhigh'. " +
 			"Tools: identical restriction to gpt-6.1-sol — function tools only on /v1/responses, and on /v1/chat/completions a request with function tools answers 400 — so it is a plain-chat model in pi (--no-tools); recorded as toolCalling 'responses-only'. " +
 			"Structured output: json_schema, and json_object when the prompt mentions JSON. " +
-			"Billing: 500 credits per 1M input tokens, 50 per 1M cached input, 2,500 per 1M output, and the card labels it 'credits · larger model'." +
+			"Billing: 1250.00 credits per 1M input tokens, 125.00 per 1M cached input, 6250.00 per 1M output and 625.00 per 1M cache write (was 500 / 50 / 2500 — x2.5 on the 2026-12-28 dashboard, plus a cache-write row), and the card labels it 'credits · larger model'." +
 			GPT_LONG_PROMPT_NOTE +
+			RATES_2026_12_28 + "." +
+			OWED_RATE_REVERIFY + " for the GPT long-context (over 272,000 tokens) tier: the recorded long-prompt rate is kept above and nothing derived from it is folded." +
 			" (1,000 / 100 / 3,750). Cost stays 0 per the 2026-11-17 credit-pool decision. " +
 			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~5.6k scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens and at ~5.6k every arm reported 0 cached prompt tokens, warm-up included, so this model's route does not report the cache metric at either size: acceptance is measured (IN-PLACE 200), the cache delta is unmeasured rather than neutral. Only the mid-conversation system leg applies: this model answers 400 to client function tools on /v1/chat/completions. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree).",
 	},
@@ -600,7 +639,9 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 			"Tools: 'Tool calling with your own (client-side) tools. Server tools (web_fetch, code_execution, MCP and the like) answer 400', which is exactly pi's model. " +
 			"Structured output: the 2026-12-11 card said json_schema with json_object unenforced, but the 2026-12-14 wire publishes `supports_response_schema: false` and `supports_json_object: false` for the trio, so the minimal output is text (issue #101 addendum, D-101-15). " +
 			"Caching: 'Prompt caching with cache_control content blocks (5-minute default, or ttl 1h)', and the write is billed on its own rate — the cacheWrite field pi's cost type carries but this catalog never filled. " +
-			"Billing: 5 credits per 1M input tokens, 0.5 per 1M cache reads, 25 per 1M output, 6.25 credits per 1M written to the 5-minute cache (10 for the 1-hour cache). A prompt over 100,000 tokens (cached and cache-write tokens included) bills the whole request at 5x those rates: 25 / 2.5 / 125, cache writes 31.25 (50 for 1 hour). Cost stays 0 per the 2026-11-17 credit-pool decision; read the rates from this note. " +
+			"Billing: 12.50 credits per 1M input tokens, 1.25 per 1M cache reads, 62.50 per 1M output, 15.63 credits per 1M written to the 5-minute cache (25.00 for the 1-hour cache) — was 5 / 0.5 / 25 (write 6.25 / 10), x2.5 on the 2026-12-28 dashboard. A prompt over 100,000 tokens (cached and cache-write tokens included) bills the whole request at 5x those rates: 62.5 / 6.25 / 312.5, cache writes 78.125 (125 for 1 hour). Cost stays 0 per the 2026-11-17 credit-pool decision; read the rates from this note. " +
+			RATES_2026_12_28 + "." +
+			OWED_RATE_REVERIFY + " for the Claude 1-hour cache tier (the recorded 25.00 per 1M written to that cache is kept above and nothing derived from it is folded). " +
 			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~7.3k with explicit `cache_control` scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens both arms reported 0, and at ~7.3k COLLAPSE reported 0 against IN-PLACE's 6,932 cached prompt tokens — a large gain. The prompt carried an explicit `cache_control` block, which this model's caching requires. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree)." +
 			PROMPT_CACHE_NOTE,
 	},
@@ -626,7 +667,9 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 			"Reasoning: the same contract as the rest of the trio — 'reasoning_effort: none turns it off · low, medium, high, max; minimal is applied as low, xhigh as max' — so the ladder is none/low/medium/high/max and thinkingLevelMap maps `off` to 'none', `minimal` to 'low' and `xhigh`/`max` to 'max'. " +
 			"Tools: client-side tools only; server tools (web_fetch, code_execution, MCP and the like) answer 400, and the 2026-12-14 wire confirms `/v1/chat/completions` in its `function_calling_endpoints`. Structured output: the same wire publishes `supports_response_schema: false` and `supports_json_object: false`, so text is the only output (issue #101 addendum, D-101-15). " +
 			"Caching: cache_control content blocks, 5-minute default or ttl 1h, written to its own billed rate. " +
-			"Billing: 'credits · larger model', 100 credits per 1M input tokens, 5 per 1M cache reads, 500 per 1M output, 125 credits per 1M written to the 5-minute cache (200 for the 1-hour cache). No long-prompt rate. Cost stays 0 per the 2026-11-17 credit-pool decision. " +
+			"Billing: 'credits · larger model', 250.00 credits per 1M input tokens, 12.50 per 1M cache reads, 1250.00 per 1M output, 312.50 credits per 1M written to the 5-minute cache (500.00 for the 1-hour cache) — was 100 / 5 / 500 (write 125 / 200), x2.5 on the 2026-12-28 dashboard. No long-prompt rate. Cost stays 0 per the 2026-11-17 credit-pool decision. " +
+			RATES_2026_12_28 + "." +
+			OWED_RATE_REVERIFY + " for the Claude 1-hour cache tier (the recorded 500.00 per 1M written to that cache is kept above and nothing derived from it is folded). " +
 			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~7.2k with explicit `cache_control` scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens both arms reported 0, and at ~7.2k the warm-up reported 6,895 cached tokens (the metric works on this route) while both COLLAPSE and IN-PLACE reported 0 — so the delta is neutral: no cache on either shape, and the in-place form is never worse. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree)." +
 			PROMPT_CACHE_NOTE,
 	},
@@ -652,7 +695,9 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 			"Reasoning: the same contract as the rest of the trio — 'reasoning_effort: none turns it off · low, medium, high, max; minimal is applied as low, xhigh as max' — so thinkingLevelMap maps `off` to 'none', `minimal` to 'low' and `xhigh`/`max` to 'max'. " +
 			"Tools: client-side tools only; server tools (web_fetch, code_execution, MCP and the like) answer 400, and the 2026-12-14 wire confirms `/v1/chat/completions` in its `function_calling_endpoints`. Structured output: the same wire publishes `supports_response_schema: false` and `supports_json_object: false`, so text is the only output (issue #101 addendum, D-101-15). " +
 			"Caching: cache_control content blocks, 5-minute default or ttl 1h, written to its own billed rate. " +
-			"Billing: 'credits · larger model', 200 credits per 1M input tokens, 10 per 1M cache reads, 1,000 per 1M output, 250 credits per 1M written to the 5-minute cache (400 for the 1-hour cache). No long-prompt rate. Cost stays 0 per the 2026-11-17 credit-pool decision. " +
+			"Billing: 'credits · larger model', 500.00 credits per 1M input tokens, 25.00 per 1M cache reads, 2500.00 per 1M output, 625.00 credits per 1M written to the 5-minute cache (1000.00 for the 1-hour cache) — was 200 / 10 / 1000 (write 250 / 400), x2.5 on the 2026-12-28 dashboard. No long-prompt rate. Cost stays 0 per the 2026-11-17 credit-pool decision. " +
+			RATES_2026_12_28 + "." +
+			OWED_RATE_REVERIFY + " for the Claude 1-hour cache tier (the recorded 1000.00 per 1M written to that cache is kept above and nothing derived from it is folded). " +
 			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~7.2k with explicit `cache_control` scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens both arms reported 0, and at ~7.2k the warm-up reported 6,895 cached tokens (the metric works on this route) while both COLLAPSE and IN-PLACE reported 0 — so the delta is neutral: no cache on either shape, and the in-place form is never worse. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree)." +
 			PROMPT_CACHE_NOTE,
 	},
@@ -759,7 +804,7 @@ export const MODEL_DETAIL_NOTES: Record<string, string> = {
  * Per-model contract (https://nan.builders/docs/models#controlling-reasoning,
  * checked 2026-11-17), with the 2026-09-27/2026-10-14 measurements recorded on
  * the entries they still govern:
- * - qwen3.6, gemma4: `none`/`minimal` skip reasoning, the rest cap the phase
+ * - gemma4: `none`/`minimal` skip reasoning, the rest cap the phase
  *   (2,048 / 8,192 / 16,384 / 32,768 tokens).
  * - deepseek-v4-flash: `none` disables reasoning (measured: 0 reasoning
  *   tokens with a full answer), the rest only steer it (measured 57 / 63 / 109
@@ -775,8 +820,8 @@ export const MODEL_DETAIL_NOTES: Record<string, string> = {
  *   `none` off; a `minimal` request forwards to `low` the same way.
  * - hy4-flash: `none` off; the card documents no application for `minimal`, so
  *   it stays unmapped and the alias reaches the wire verbatim.
- * - qwen3.6, gemma4, qwen4-35b-a3b: `none` off and `minimal` turns reasoning
- *   off too (the qwen3.6/gemma4 contract row), so both map to `none`.
+ * - gemma4, qwen4-35b-a3b: `none` off and `minimal` turns reasoning
+ *   off too (the gemma4 contract row), so both map to `none`.
  * - hy4-flash: reasons by default with no default level; `none` off.
  * - qwen3.8-max: `none` off.
  * - qwen4-35b-a3b: reasons by default, `none` off; the docs keep it out of the
@@ -814,6 +859,7 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 			"input text only: the model card says 'Text only: text in, text out, with no image, audio, video or file input; a request carrying one answers 400, earlier turns of the conversation included', and https://nan.builders/docs/pi declares the same 'input': ['text'] (https://nan.builders/docs/models, checked 2026-11-17). The earlier override declared text+image from the 2026-10-14 card; models.dev also lists it text-only now, so this is a correction of a stale value, not a divergence. " +
 			"contextWindow 1,048,576 ('1M token context'). maxTokens 131,072: models.dev's documented maximum; the docs' own pi/OpenCode blocks publish 32,768 and describe that field as 'a client-side budget rather than a server cap' (https://nan.builders/docs/opencode), so the larger model maximum stays. " +
 			"reasoningEffortValues minimal..max and thinkingLevelMap { off: 'minimal' }: the card says 'reasoning_effort: minimal to max; always reasons, none is applied as minimal' (checked 2026-11-17), so `thinking: off` sends the shortest reasoning the gateway honours. The previous map sent 'low' because the stale docs listed low as the floor. name 'GLM 5.3' per the docs (models.dev says 'GLM-5.3')." +
+			RATES_2026_12_28 + ": 56.35 credits per 1M input tokens, 10.47 per 1M cached input, 177.10 per 1M output (first published rate). cost stays 0; read the rates from this note." +
 			MID_CONVO_PROBE_2026_12_11,
 	},
 	"qwen3.8-flash": {
@@ -828,6 +874,7 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 			"contextWindow 1,000,000: the live GET https://api.nan.builders/v1/models reports 1,000,000 max input (checked 2026-12-04) and the catalog keeps the gateway's number so the offline snapshot matches it; the NaN docs state '1M token context (1,048,576 tokens)' and 'Max answer 131K tokens' (https://nan.builders/docs/models, checked 2026-11-17) — models.dev still lists 262,144. The earlier override was withdrawn 2026-09-07 when the docs read '262K token context, the model's native window'; the docs now state 1M and they are the source of truth (maintainer instruction: docs win over models.dev, which a user updates later). maxTokens stays 131,072, which models.dev already matches and the docs confirm as the 131K max answer. " +
 			"maxTokensField: intermediate history only, no override today. Issue #34 (NaN maintainer confirmation 2026-11-11) reported that max_tokens did NOT bound the reasoning phase on this model and that the excess billed against the quota; package 1.5.3 sent max_completion_tokens as the interim bound. NaN support reported the gateway fix deployed and validated (max_tokens honours 1024, received 2026-11-17), so issue #36 removed the override in package 1.5.7 and the generated entry is back on the classic max_tokens field. qwen3.8-max keeps its own maxTokensField override on separate docs evidence (2026-11-17), not on the #34 interim. " +
 			"reasoningEffortValues none..max and thinkingLevelMap { off: 'none' }: the card says 'Reasoning on by default (reasoning_effort: none turns it off · minimal to max)' and the contract table says 'Off. No reasoning tokens' for `none` (https://nan.builders/docs/models, checked 2026-11-17), so `thinking: off` now actually disables reasoning. The earlier note said the parameter was 'accepted, depth not adjustable' with no map, which was true of the 2026-10-14 docs; the model card and the contract table now state the opposite and the docs win." +
+			RATES_2026_12_28 + ": 10.12 credits per 1M input tokens, 1.08 per 1M cached input, 31.73 per 1M output and 10.00 per 1M cache write (first published rate + cache-write row). cost stays 0; read the rates from this note." +
 			MID_CONVO_PROBE_2026_12_11,
 	},
 	"deepseek-v4-flash": {
@@ -845,6 +892,7 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 			"maxTokens 393,216 per the live GET https://api.nan.builders/v1/models (checked 2026-12-04) and the NaN OpenAPI description of max_output_tokens ('lowered to ... 393216 on deepseek-v4-flash'). History: issue #20 pinned 32,768 on 2026-10-02 because the gateway answered 403 permission_error above ~256k (256,000 → 200; 262,143 → 403). That ceiling was LIFTED: re-measured 2026-12-04 with max_tokens 393,216 and a one-line prompt, the gateway answered HTTP 200 (11 total tokens, finish_reason stop), so the old pin only capped the model's output at a fraction of what it now accepts. The live endpoint wins at runtime anyway; this value keeps the offline snapshot in line with it. " +
 			"reasoningEffortValues: the docs say 'none turns it off · minimal to max' and the contract table says the other values 'steer how much it reasons. They are hints the model follows, not hard caps' (https://nan.builders/docs/models#controlling-reasoning, checked 2026-11-17), so the documented ladder is declared. The measurement behind issue #16 stays the load-bearing fact and is unchanged: only \"none\" suppresses reasoning (0 reasoning tokens with a full answer; `low` 57, omitted 63, `minimal` 109 — re-probed live 2026-10-14), which is why thinkingLevelMap.off is \"none\". " +
 			'thinkingLevelMap { off: "none" } (issue #16, measured 2026-09-27): when pi maps reasoning:"off" to reasoningEffort:undefined, the thinkingLevelMap.off="none" supplies the effort so the gateway receives reasoning_effort:"none" and does NOT enter runaway reasoning mode.' +
+			RATES_2026_12_28 + ": 10.50 credits per 1M input tokens, 0.21 per 1M cached input, 42.00 per 1M output (first published rate; the card now names the '4.1-1214 version'). cost stays 0; read the rates from this note." +
 			MID_CONVO_TOOL_ADDITIONS_NOTE,
 	},
 	"glm5.3-flash": {
@@ -863,7 +911,8 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 		note:
 			"contextWindow 1,048,576 ('1M token context') and maxTokens 131,072: the docs state that an output budget above this model's maximum is lowered to 131072, so 131,072 is its documented ceiling (https://nan.builders/docs/models, checked 2026-11-17); models.dev lists the rounded 1,000,000 window. " +
 			"reasoningEffortValues none..max: the card's ladder is minimal..max and the live GET https://api.nan.builders/v1/models (checked 2026-12-11) publishes the full acceptance list including `none`, which is what pi should be able to select; `none` is accepted and applied as `minimal` (probed 2026-12-11: HTTP 200, 3 reasoning tokens, against `minimal`'s 0 on the same tiny prompt), so the catalog declares every level the gateway accepts while the map below keeps the applied value. " +
-			"thinkingLevelMap { off: \"minimal\", minimal: \"low\" }: the card says 'reasoning_effort: minimal to max; always reasons, none is applied as minimal' — the gateway never stops reasoning on this model, and the endpoint's own `supports_none_reasoning_effort: false` (2026-12-11) says the same. The `minimal` entry is an alias forwarding, not a capability claim: pi also reads `minimal` through the same map as every other level (issue #99 advisory A1's resolution rule, `params.reasoning_effort = model.thinkingLevelMap?.[level] ?? level`), so an unmapped alias reaches the gateway literally. GLM's shortest reasoning IS `minimal` (issue #16: ~38 tokens), and `low` is where GLM's ladder starts above it, so a `minimal` request forwards to the documented floor `low` the same way `off` forwards to `minimal`. issue #16 measured the effect on 2026-09-27: 'minimal' yields ~38 reasoning tokens with an answer, while 'none' does not suppress it (13,382 tokens).",
+			"thinkingLevelMap { off: \"minimal\", minimal: \"low\" }: the card says 'reasoning_effort: minimal to max; always reasons, none is applied as minimal' — the gateway never stops reasoning on this model, and the endpoint's own `supports_none_reasoning_effort: false` (2026-12-11) says the same. The `minimal` entry is an alias forwarding, not a capability claim: pi also reads `minimal` through the same map as every other level (issue #99 advisory A1's resolution rule, `params.reasoning_effort = model.thinkingLevelMap?.[level] ?? level`), so an unmapped alias reaches the gateway literally. GLM's shortest reasoning IS `minimal` (issue #16: ~38 tokens), and `low` is where GLM's ladder starts above it, so a `minimal` request forwards to the documented floor `low` the same way `off` forwards to `minimal`. issue #16 measured the effect on 2026-09-27: 'minimal' yields ~38 reasoning tokens with an answer, while 'none' does not suppress it (13,382 tokens)." +
+			RATES_2026_12_28 + ": 6.56 credits per 1M input tokens, 1.31 per 1M cached input, 21.88 per 1M output (first published rate). cost stays 0; read the rates from this note.",
 	},
 	"mimo-v2.6-flash": {
 		name: "MiMo-V2.6-Flash",
@@ -881,24 +930,8 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 		note:
 			"reasoningEffortValues none..max: the 2026-10-14 card said 'none turns it off · low to max' with 'minimal applied as low and xhigh as max', and the live GET https://api.nan.builders/v1/models (checked 2026-12-11) publishes the full acceptance list — none, minimal, low, medium, high, xhigh, max — so the catalog declares every level the gateway accepts and lets the map below record what each one is applied as. " +
 			"contextWindow 1,048,576, not the endpoint's 1,050,000: the wire advertises that window but does not enforce it — four boundary probes on 2026-12-11 (issue #73, second comment) all answered HTTP 200 with `prompt_tokens: 1,048,570` and a truncated tail, so the gateway clamps input at 2^20 = 1,048,576. The measurement wins over the endpoint for this one cell, and src/fetch-models.ts carries the same number as MEASURED_PINS so the runtime cannot serve the advertised figure. " +
-			"thinkingLevelMap { off: \"none\", minimal: \"low\" } (live re-probe 2026-10-14): the docs at the time called the parameter 'accepted, depth not adjustable', but the gateway makes it effective at the off end — `none` gave 0 reasoning tokens / a full answer, while `low` gave 22 reasoning tokens and omitting the parameter gave 17. Measured behavior wins over the docs, so `thinking: off` sends reasoning_effort:\"none\" and actually disables reasoning. The `minimal` entry carries the card's own application ('minimal is applied as low') into the map pi reads for every level (issue #99 advisory A1's resolution rule), so a `minimal` request reaches the gateway as `low` instead of the literal alias. Billing is membership-included (credit-standard), and its limits are pinned rather than mirrored because a truncated tail is worse than a compacted context.",
-	},
-	"qwen3.6": {
-		name: "Qwen3.6 35B-A3B",
-		input: ["text", "image"],
-		reasoning: true,
-		contextWindow: 262_144,
-		maxTokens: 65_536,
-		reasoningEffortValues: [...FULL_EFFORT_LADDER],
-		thinkingLevelMap: {
-			off: "none",
-			minimal: "none",
-			xhigh: "xhigh",
-			max: "max",
-		},
-		note:
-			'thinkingLevelMap { off: "none", minimal: "none" } (issue #16): NaN docs state that with no reasoning_effort parameter every model uses its own default and that default is reasoning ON for qwen3.6 (16,384-token budget), while `none` and `minimal` skip the reasoning phase entirely (https://nan.builders/docs/models#controlling-reasoning, checked 2026-11-17; the contract row repeats it: \'minimal turns it off too\'). pi maps reasoning:"off" to reasoningEffort:undefined, so without this map `thinking: off` sent no parameter and the model reasoned anyway; the map sends reasoning_effort:"none" and actually disables reasoning. The `minimal` entry carries \'minimal turns it off too\' into the map pi reads for every level (issue #99 advisory A1\'s resolution rule), so a `minimal` request reaches the gateway as `none` — the same skip — instead of the literal alias. ' +
-			"reasoningEffortValues: the contract table documents the whole ladder (low 2,048, medium 8,192, high 16,384, xhigh and max 32,768 reasoning tokens on Chat Completions).",
+			"thinkingLevelMap { off: \"none\", minimal: \"low\" } (live re-probe 2026-10-14): the docs at the time called the parameter 'accepted, depth not adjustable', but the gateway makes it effective at the off end — `none` gave 0 reasoning tokens / a full answer, while `low` gave 22 reasoning tokens and omitting the parameter gave 17. Measured behavior wins over the docs, so `thinking: off` sends reasoning_effort:\"none\" and actually disables reasoning. The `minimal` entry carries the card's own application ('minimal is applied as low') into the map pi reads for every level (issue #99 advisory A1's resolution rule), so a `minimal` request reaches the gateway as `low` instead of the literal alias. Billing is membership-included (credit-standard), and its limits are pinned rather than mirrored because a truncated tail is worse than a compacted context." +
+			RATES_2026_12_28 + ": 7.00 credits per 1M input tokens, 0.14 per 1M cached input, 14.00 per 1M output (first published rate). cost stays 0; read the rates from this note.",
 	},
 	gemma4: {
 		name: "Gemma 4 26B A4B IT",
@@ -915,7 +948,8 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 		},
 		note:
 			'thinkingLevelMap { off: "none", minimal: "none" } (issue #16): NaN docs state that with no reasoning_effort parameter gemma4 defaults to reasoning ON (16,384-token budget), while `none`/`minimal` skip reasoning entirely (https://nan.builders/docs/models#controlling-reasoning, checked 2026-11-17; the contract row repeats it: \'minimal turns it off too\'). pi maps reasoning:"off" to reasoningEffort:undefined, so without this map `thinking: off` sent no parameter and the model reasoned anyway; the map sends reasoning_effort:"none" and actually disables reasoning. The `minimal` entry carries \'minimal turns it off too\' into the map pi reads for every level (issue #99 advisory A1\'s resolution rule), so a `minimal` request reaches the gateway as `none` — the same skip — instead of the literal alias. ' +
-			"reasoningEffortValues: the contract table documents the whole ladder (low 2,048, medium 8,192, high 16,384, xhigh and max 32,768 reasoning tokens on Chat Completions).",
+			"reasoningEffortValues: the contract table documents the whole ladder (low 2,048, medium 8,192, high 16,384, xhigh and max 32,768 reasoning tokens on Chat Completions)." +
+			RATES_2026_12_28 + ": the rates page marks it free (membership-included, no credits drawn); the live GET https://api.nan.builders/v1/models read (checked 2026-12-28) keeps the id in the catalog. cost stays 0.",
 	},
 };
 

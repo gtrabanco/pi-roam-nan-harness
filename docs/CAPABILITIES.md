@@ -32,4 +32,4 @@ Candidate rows evaluated against a Pi Roam provider plugin (2026-12-24); rows th
 | i18n / localization | no | — | no locale files or switch exist; English strings |
 | Feature flags | no | — | no flag store or decision-point reads (per-model compat flags in the catalog are data, not flags) |
 | Public API / integrations | yes | publishes `./contract` + the plugin itself; provider contract typed in `contract.ts` | `package.json` `exports`, `contract.ts`, `plugin.json` |
-| Billing / payments | no | — | billing is the NaN platform's; the plugin reads usage/balance only (`src/nan-usage.ts`) |
+| Billing / payments | no | — | billing is the NaN platform's; the plugin reads usage/balance only (`src/nan-usage-data.ts` — the NaN quota table injected into the core's usage module) |

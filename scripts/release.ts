@@ -9,15 +9,14 @@ import { join } from "node:path";
  * version differs from the registry, so this is the only command that ever
  * moves the version.
  *
- * Version policy (Pi-Roam-aligned): MAJOR.MINOR match the Pi Roam release
- * line the release is verified against; PATCH is this plugin's own cadence.
+ * Version policy: fragments decide the version. PATCH is the default cadence,
+ * MAJOR/MINOR come from the fragment types (`--auto`) or an explicit
+ * `--breaking` / `--version`; no version input follows Pi Roam's release line.
  *
  *   (no flags)         PATCH (+0.0.1)
  *   --auto             infer MAJOR/MINOR/PATCH from the fragment types:
  *                      any breaking -> MAJOR; else any feature -> MINOR;
  *                      else PATCH. Explicit flags always win.
- *   --pi-align x.y.z   MAJOR.MINOR = Pi Roam's release line; use only after
- *                      re-verifying against that release
  *   --breaking         MAJOR +1, MINOR.PATCH = 0
  *   --version x.y.z    forced explicit version (owner override); must be
  *                      semver and strictly exceed the current one
@@ -30,8 +29,6 @@ import { collectFragments, decideVersion, stampChangelogAndPackage } from "./rel
 const { values } = parseArgs({
 	args: process.argv.slice(2),
 	options: {
-		"confirm-pi-align": { type: "boolean", default: false },
-		"pi-align": { type: "string" },
 		breaking: { type: "boolean", default: false },
 		auto: { type: "boolean", default: false },
 		version: { type: "string" },
@@ -48,7 +45,6 @@ const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
 const fragments = collectFragments(join(root, ".changesets"));
 
 const decision = decideVersion(pkg.version, {
-	piAlign: values["pi-align"],
 	breaking: values.breaking,
 	auto: values.auto,
 	fragments,
@@ -66,15 +62,13 @@ if (fragments.length === 0 && (decision.mode === "patch" || decision.mode === "a
 }
 
 const modeNote =
-	decision.mode === "pi-align"
-		? `pi-align: MAJOR.MINOR follow Pi Roam ${decision.piVersion}; re-verify against that release BEFORE publishing`
-		: decision.mode === "breaking"
-			? "breaking: MAJOR bump"
-			: decision.mode === "forced"
-				? "forced by --version (owner override)"
-				: decision.mode === "auto"
-					? "auto: inferred from the fragment types"
-					: "patch cadence";
+	decision.mode === "breaking"
+		? "breaking: MAJOR bump"
+		: decision.mode === "forced"
+			? "forced by --version (owner override)"
+			: decision.mode === "auto"
+				? "auto: inferred from the fragment types"
+				: "patch cadence";
 
 console.log(`release: ${fragments.length} pending fragment(s)`);
 console.log(`release: v${pkg.version} -> v${decision.version} (${modeNote})`);
@@ -83,12 +77,6 @@ for (const fragment of fragments) console.log(`  - [${fragment.type}] ${fragment
 if (values["dry-run"]) {
 	console.log("release: dry-run, nothing written");
 	process.exit(0);
-}
-
-if (values["pi-align"] !== undefined && decision.mode === "pi-align" && !values["confirm-pi-align"]) {
-	console.error("release: refuse-by-default. A Pi Roam realignment must be confirmed for THIS release:");
-	console.error("  re-run with --confirm-pi-align after the re-verification gate is green.");
-	process.exit(1);
 }
 
 const dateRe = /^\d{4}-\d{2}-\d{2}$/;

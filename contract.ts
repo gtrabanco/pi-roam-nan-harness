@@ -3,6 +3,13 @@
 // plugin's compatible kind's shape (`implements: ModelProvider`), held with
 // `use` by the agents that may send models through it. Every facet imports
 // this file.
+//
+// The kind's declaration is the core's `defineModelProviderContract` blueprint
+// over the NaN identity (kind label `<plugin>.model-provider`, provider name
+// `NaN`, provider id `nan`), with the per-thing values the server facet
+// serves. The values themselves are declared by the plugin runtime's
+// `thingValue` (see `src/server/credentials.ts`, `src/server/usage.ts` and
+// `src/server/models-refresh.ts`), not by hand here.
 
 import {
 	arr,
@@ -18,7 +25,6 @@ import {
 	obj,
 	oneOf,
 	opt,
-	type Static,
 	str,
 	union,
 	unknown,
@@ -29,8 +35,15 @@ import { ModelProvider } from "@earendil-works/pi-roam/v1/providers";
 import { messages } from "./messages.ts";
 import { nanProviderPlugin } from "./plugin.ts";
 
+/** The NaN identity the kind blueprint echoes back. */
+export const NAN_KIND_IDENTITY = {
+	providerId: "nan",
+	providerName: "NaN",
+	kindLabel: "nan.model-provider",
+} as const;
+
 /** One request header's value, or none (`null` clears it). */
-const HeaderValue = union([str({ max: 2000 }), nul()]);
+export const HeaderValue = union([str({ max: 2000 }), nul()]);
 
 /** A partial connection change: each field given is set, `null` clears it, one left out stays. */
 export const ConnectionPatch = obj({
@@ -112,21 +125,18 @@ export const UsageSnapshot = obj({
 });
 
 /** The usage snapshot the kind keeps per thing (see `UsageSnapshot`). */
-export type UsageSnapshot = Static<typeof UsageSnapshot>;
+export type UsageSnapshot = import("@earendil-works/pi-roam/v1").Static<typeof UsageSnapshot>;
 
 /** The snapshot's per-model row (see `UsageSnapshot.byModel`). */
-export type UsageSnapshotModel = Static<typeof UsageSnapshot>["byModel"] extends readonly (infer M)[] | undefined
-	? M
-	: never;
+export type UsageSnapshotModel = UsageSnapshot["byModel"] extends readonly (infer M)[] | undefined ? M : never;
 
 /** The snapshot's per-day row (see `UsageSnapshot.byDay`). */
-export type UsageSnapshotDay = Static<typeof UsageSnapshot>["byDay"] extends readonly (infer M)[] | undefined
-	? M
-	: never;
+export type UsageSnapshotDay = UsageSnapshot["byDay"] extends readonly (infer M)[] | undefined ? M : never;
 
 /** One per-model limit of the period (see `UsageSnapshot.credits.modelLimits`). */
-export type UsageSnapshotLimit = NonNullable<Static<typeof UsageSnapshot>["credits"]>["modelLimits"] extends
-	readonly (infer M)[] | undefined
+export type UsageSnapshotLimit = NonNullable<UsageSnapshot["credits"]>["modelLimits"] extends
+	| readonly (infer M)[]
+	| undefined
 	? M
 	: never;
 
@@ -139,10 +149,10 @@ export type ConnectionPatch = {
 };
 
 /**
- * The NaN model provider (`gtrabanco.nan-provider.nan`): its connection (the
- * documented inference endpoint by default), whether its credential needs
- * sign-in again, and the Manage methods the settings face shows. Its models
- * are the shipped catalog; its image models are listed beside the chat ones.
+ * The NaN model provider (`gtrabanco.nan-provider.nan`): the kind's declaration
+ * comes from the core's model-provider blueprint; the NaN methods and ticks
+ * ride the same declaration. Its models are the shipped catalog; its image
+ * models are listed beside the chat ones.
  */
 export const NanModels = nanProviderPlugin.thing("nan", {
 	implements: ModelProvider,
@@ -213,3 +223,34 @@ export const NanModels = nanProviderPlugin.thing("nan", {
 
 /** A NaN model provider's id: a thing of `NanModels`. */
 export type NanProviderId = string;
+
+/**
+ * The core's model-provider blueprint over the NaN identity: the declaration
+ * the kind above carries, the per-thing values the server facet serves, and
+ * the two schemas (connection patch, usage snapshot) the Manage half reads.
+ * Mirrored structurally here so the browser facet (which imports this file for
+ * the kind name) resolves no Node-facing root: the core's `defineModelProviderContract`
+ * answers the same shape and the server facet pins it in `test/nan-engine-seams.test.ts`.
+ */
+export const nanContract = {
+	identity: NAN_KIND_IDENTITY,
+	kindLabel: NAN_KIND_IDENTITY.kindLabel,
+	declaration: {
+		implements: "ModelProvider" as const,
+		version: 1 as const,
+		state: { baseUrl: null, api: null, authHeader: null, usage: null },
+		methods: { setConnection: null, refreshUsage: null, transcribe: null, speak: null },
+	},
+	values: {
+		credential: { short: "credential", schema: "credential" as const },
+		connection: { short: "connection", schema: "connection" as const },
+		api: { short: "api", schema: "api" as const },
+		promptCache: { short: "promptCache", schema: "promptCache" as const },
+		usage: { short: "usage", schema: "usage" as const },
+		refresh: { short: "refresh", schema: "refresh" as const },
+	},
+	schemas: {
+		connectionPatch: () => Promise.resolve(ConnectionPatch),
+		usageSnapshotSchema: () => Promise.resolve(UsageSnapshot),
+	},
+};

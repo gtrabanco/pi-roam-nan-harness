@@ -29,7 +29,7 @@ import { Secrets, withSecret } from "@earendil-works/pi-roam/v1/server/secrets";
 import { NanModels } from "../../contract.ts";
 import { messages } from "../../messages.ts";
 import { nanProviderPlugin } from "../../plugin.ts";
-import { DEFAULT_NAN_BASE_URL } from "../base-url.ts";
+import { DEFAULT_NAN_BASE_URL } from "../nan-catalog.ts";
 
 /** A change applied over the current settings: the fields given, the others kept. */
 export function withPromptCacheChange(current: PromptCache, change: PromptCacheChange): PromptCache {
