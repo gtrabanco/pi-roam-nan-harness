@@ -3,6 +3,7 @@
 # (type) and to the requirement count (scope).
 type: fix
 scope: xs
+ac-hash: 75e957907bcfef9754bf7035208fa62a18bd23cb4aaf3d5ec4d9728d26c3f68
 roadmap_summary: restore the 30 s usage read (timeout + resolved base URL + attribution header) lost in the pi-provider-core migration (issue #15)
 ---
 
@@ -180,7 +181,20 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
 
 ## Next
 
-Paste the triage block; then ask Q1 (three-part restore vs strict one-liner) through the turn boundary with the owner before P1.
+Paste the triage block; execute P1–P4.
+
+## Acceptance criteria
+
+Formalized from the owner's decision D1 (full restore — the issue's symptom is only fixed when the read works at all; probes and receipts in `sources.md` INV-001…INV-012) — frozen at triage; `ac-hash:` recorded.
+
+- **AC1 — The usage read is restored (full restore, D1).** `refreshUsage`'s call to the core's `fetchUsageReport` passes the resolved NaN base URL, `timeoutMs ≥ 30_000` and the attribution header when enabled — the three things the migration lost on the same call (INV-004/005/006/008). Validator: `rg -n "timeoutMs|baseUrl|attribution" src/server/usage.ts` names all three options on the `fetchUsageReport` call; no network needed.
+- **AC2 — The read answers an absolute URL, not a relative one.** A real-shape read (real fetchImpl, injected base) issues the request against `https://…/usage?start_date=…` — never a relative `/usage` (INV-004: the relative URL fails on every read with `fetch() URL is invalid`).
+- **AC3 — The regression suite pins the three restores and stays offline.** `test/usage-timeout.test.ts` asserts (a) `timeoutMs ≥ 30_000` reaches the call (S2: the core's 10 s default must not silently return), (b) the built URL is absolute, (c) the attribution header lands when enabled — all through `fetchImpl` injection, no network. Validator: `bun test test/usage-timeout.test.ts` exits 0.
+- **AC4 — The stored contract is held constant and the gate is green.** The snapshot's shape and migration are unchanged (`test/usage-migration.test.ts` stays green), the noKey/failed paths keep their behaviour, and the full verification gate + unit suite exit 0. Validator: `bun run check && bun run test:unit` exits 0.
+
+## Next
+
+Execute P1–P4 (the triage block governs; the release-settle task closes the fix row after the PR exists).
 
 ## References
 
