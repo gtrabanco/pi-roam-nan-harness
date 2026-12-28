@@ -19,6 +19,7 @@
 		"test:page": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 --test-force-exit 'test/*.test.tsx'",
 		"test:node": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 'test/*.test.ts' && node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 --test-force-exit 'test/*.test.tsx'",
 		"probe-prompt-cache": "bun scripts/probe-prompt-cache.ts",
+		"generate-catalog": "bun scripts/generate-catalog.ts",
 		"changeset": "bun scripts/add-changeset.ts",
 		"release": "bun scripts/release.ts",
 		"postinstall": "bun scripts/patch-bun-compat.ts",

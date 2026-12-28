@@ -1,9 +1,9 @@
 /**
  * MANUAL_OVERRIDES — the catalog's single source of capability data.
  *
- * `scripts/generate-models.ts` reads this table and emits
- * `scripts/models.generated.ts`; nothing else describes a NaN chat model at
- * build time. models.dev is no longer consulted (maintainer decision
+ * `scripts/generate-catalog.ts` reads this table through `pi-provider-core`'s
+ * catalog tooling and emits `src/nan-catalog.generated.ts`; nothing else
+ * describes a NaN chat model at build time. models.dev is no longer consulted (maintainer decision
  * 2026-12-04): it is updated by hand, lags days behind a NaN launch, and was
  * unavailable exactly when a new model had to ship.
  *
@@ -163,8 +163,8 @@ export interface ManualModelOverride {
  * `reasoning_effort_values` field — only `reasoning_options` — so these lists
  * are hand-maintained from https://nan.builders/docs/models#controlling-reasoning.
  *
- * One source only: `scripts/generate-models.ts` reads them from the override and
- * has no fallback map of its own.
+ * One source only: `scripts/generate-catalog.ts` reads them from the override
+ * and has no fallback map of its own.
  *
  * A model with `reasoningEffortValues: []` accepts the parameter but manages its
  * own reasoning depth — it is never an error to send a value. `thinkingLevelMap.off`

@@ -3,10 +3,11 @@
  *
  * Two layers, composed at every read:
  *
- *  1. Committed snapshot — `scripts/models.generated.ts`, generated offline
- *     from `scripts/manual-overrides.ts` (the single source of every capability
- *     models.dev used to provide). It decides modalities, reasoning, the effort
- *     ladder, the max-tokens field and the compat flags.
+ *  1. Committed snapshot — `src/nan-catalog.generated.ts`, generated offline
+ *     from `src/nan-catalog-overrides.ts` through `pi-provider-core`'s catalog
+ *     tooling (the single source of every capability models.dev used to
+ *     provide). It decides modalities, reasoning, the effort ladder, the
+ *     max-tokens field and the compat flags.
  *
  *  2. Runtime fetch of the provider's own `GET /models`. The endpoint reports
  *     more than ids: `mode` (`chat`, `embedding`, `rerank`, `audio_speech`,
@@ -104,7 +105,7 @@ export interface GeneratedModelEntry {
 	 * reasoning, causing runaway reasoning (issue #16).
 	 */
 	thinkingLevelMap?: ThinkingLevelMap;
-	/** Compat applied to every NaN-compatible model (LiteLLM-confirmed, see scripts/generate-models.ts). */
+	/** Compat applied to every NaN-compatible model (LiteLLM-confirmed, see src/nan-catalog-overrides.ts). */
 	compat?: OpenAICompletionsCompat;
 	/** Prompt cache lifetimes per retention tier (seconds); see nan-catalog-types.ts. */
 	promptCache?: ModelPromptCache;
