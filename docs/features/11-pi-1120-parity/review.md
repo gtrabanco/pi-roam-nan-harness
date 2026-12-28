@@ -72,3 +72,32 @@ Sweep declarations (this file is the legacy findings carrier; root/doc globs nev
 - swept: /jsdom/i → expected 0 in docs/workflow/*.md
 - swept: /expect\(await page/ → expected 0 in test/**
 - swept: /Pi Roam ≥ 1\.10\.0/ → expected 1 in docs/features/11-pi-1120-parity/*.md
+
+## review — changed head after fold (attempt 2, Relay leg 5 · fresh context)
+
+- Reviewed head: `92ac0e55c8dc1d9b3f1d09f3e65620aa5fb51c89` (delta from attempt 1's head `175a7a9…`: fold batch `cdedc12` + fold ledger `92ac0e5`).
+- Scope per the convergence cap: the corrections and changed evidence, carrying forward attempt 1's supported proposals (#5–#7, non-blocking) and the skipped-axis rationale (no changed user-facing surface). Attempt 1's fix-now rows #1–#4 re-tested directly on the tree.
+- Workspace precondition: tree clean at review start, `git status --porcelain` empty.
+
+## Corrections re-tested (attempt 2; this context re-ran everything)
+
+- `bun run check` exit 0 under fnm Node 26.15.1 — tsc clean, biome "No problems in 52 files", `pi-roam plugin check .` exit 0 (the same 2 pre-existing warnings: package.json keywords / description).
+- `bun run test` exit 0 — unit 38 pass + 1 skip (bun), page 13 pass + 0 fail on the node testing/register + real Chromium (the baton's /tmp scaffolding).
+- New in the fold: `bun run test:unit:node` re-ran in this context — 38 pass + 1 skip on Node, exit 0 (the deduped `test:node` chain `test:unit:node && test:page` is sound).
+- AC1–AC5 re-derived at HEAD: AC1 pi-roam + pi-ai both `"version": "1.12.0"` in node_modules, devDep exact-pinned; AC2 `contract.ts:149` `version: 2`, the catalog-tied `thinkingLevels` assertion verbatim at test/server.test.ts:153–168; AC3 `rg -c 'promptCacheKeyMode|supportsMidConvoToolAdditions' src/nan-catalog-overrides.ts` → 8 (unchanged), `rg 'sessionAffinity|sendSessionAffinityHeaders' src/` → 0 matches; AC4 package.json + plugin.json both 1.12.0, `.changesets/` holds README only; AC5 = the two green gate re-runs above.
+- Fold rows re-tested: **F1** publish.yml:67 = `npx --yes playwright@1.66.1 install chromium --with-deps` (single playwright@ occurrence in the workflow, exact pin); **F2** `rg -i jsdom README.md AGENTS.md docs/workflow/*.md package.json` → 0 matches, README dev block now requires Chromium and `test:node` is deduped; **F3** `rg 'jsdom|user-event' package.json bun.lock` → 0 matches; **F4** README.md:12 states `Pi Roam ≥ 1.12.0` with the `@v1.11.3` pin + v2-contract explanation for 1.10/1.11 hosts.
+- Sweep declarations recomputed: `rg -c 'Pi Roam ≥ 1\.10\.0'` → exactly the 1 expected hit (in this carrier); fenced `expect(await page` / jsdom globs → 0. `promise-coherence` verdict PASS carried from leg 4 (the reviewed bytes are unchanged since).
+
+## Verdict (attempt 2)
+
+```text
+review-mark@1 (review-change re-review — cycle 2 after fold of #1–#4, applicable axes: code, security, verify, perf; design/a11y/brand/seo skipped: still no changed user-facing surface)
+reviewed: 92ac0e55c8dc1d9b3f1d09f3e65620aa5fb51c89
+scopes: fold batch cdedc12 re-tested row by row; AC1–AC5 re-derived; both gates + test:unit:node re-run
+attempt: 2 of 3
+verdict: REVIEW-PASS (attempt 2 / 3)
+blockers: none
+manual-items: push + PR open with Closes #11 (the closing leg's duty, next); `runner review-receipt emit --pr <N> --head 92ac0e5…` at the PR head; live-host Settings check on a Pi Roam 1.12.0 install
+```
+
+REVIEW-PASS at `92ac0e5` — no concrete, evidence-backed in-scope blocker remains: the four fix-now corrections verify on the tree, both gates re-ran green in this fresh context, and AC1–AC5 hold. Attempt 1's proposals #5–#7 stay non-blocking advisories; the pre-existing reader frictions (pinned-crate `verify` progress-entry lines, `needs-input` decisions.md:5, `unit-lineage --stage close` on a legacy carrier) were reproduced at base by leg 4 and are out of scope. Close-out ladder next: push, PR `Closes #11`, review-receipt at the PR head, `relay check`, `State: Complete`.
