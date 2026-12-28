@@ -3,7 +3,7 @@
 # (type) and to the requirement count (scope).
 type: fix
 scope: xs
-ac-hash: 75e957907bcfef9754bf7035208fa62a18bd23cb4aaf3d5ec4d9728d26c3f68
+ac-hash: 8b01ec381c1f206e413db5f0aa66a265591ac57f6382e37a7ce0ec8706580683
 roadmap_summary: restore the 30 s usage read (timeout + resolved base URL + attribution header) lost in the pi-provider-core migration (issue #15)
 ---
 
@@ -125,18 +125,42 @@ The unit suite (`bun run test:unit`) carries the fix's regression test (`test/us
 
 ## Tasks
 
-- P1 — Restore the usage read's options in `src/server/usage.ts`: pass `timeoutMs: 30_000` (the issue's S1; the cold path's 9.3–9.7 s + headroom), the resolved NaN base URL (`resolveValidatedBaseUrl()` — the profile is active at this call; sibling `src/nan-dedicated-endpoints.ts:43` precedent), and the attribution header when enabled (`providerAttributionEnabled()/providerAttributionHeaderValue()` via the core's `attribution` option — the pre-migration client sent it, INV-011's identity surface). (validator: `bun run typecheck` exits 0) (Implements: S1)
+- P1 — Restore the usage read's options in `src/server/usage.ts`: pass the resolved NaN base URL, `timeoutMs: 30_000` (cold path 9.3–9.7 s + headroom, S2's floor) and the attribution header when enabled, through the core's `FetchUsageOptions` — the three things the migration lost on the same call. (validator: `bun run typecheck` exits 0)
+  (Implements: S1)
   - Relevant files: src/server/usage.ts
-- P2 — Pin the restore with a regression suite `test/usage-timeout.test.ts`: (a) the call the host makes carries `timeoutMs ≥ 30_000` (the core's 10 s default must not silently return — S2's own words), (b) the built URL is absolute (starts `https://`, no relative `/usage` fetch — the second lost piece), (c) the attribution header lands when enabled (the third lost piece). Uses `fetchImpl` injection; no network. (validator: `bun test test/usage-timeout.test.ts` exits 0) (Implements: S2, S1)
+- P2 — Pin the restore with a regression suite `test/usage-timeout.test.ts` over `fetchImpl` injection, no network: the host call carries `timeoutMs ≥ 30_000` (S2's own words: the core's 10 s default must not silently return), the built URL is absolute (`https://…/usage?…`, never a relative `/usage`), and the attribution header lands when enabled. (validator: `bun test test/usage-timeout.test.ts` exits 0)
+  (Implements: S2, S1)
   - Relevant files: test/usage-timeout.test.ts
-- P3 — Verification: the full verification gate + the unit suite (the held-constant neighbours included). (validator: `bun run check && bun run test:unit` exits 0) (Implements: S1, S2)
+- P3 — Verification: the full verification gate and the unit suite, the held-constant neighbours included. (validator: `bun run check && bun run test:unit` exits 0)
+  (Implements: S1, S2)
   - Relevant files: src/server/usage.ts, test/usage-timeout.test.ts
-- P4 — Release settle: after the PR exists, settle the fix row via the crate's writer (`runner roadmap fixrow`, status `done · [#N](<pr-url>)`, every other cell preserved) — validator: `runner roadmap-settle` exits 0
+- P4 — Release settle after the PR exists: settle the fix row via `runner roadmap fixrow` (status `done · [#N](<pr-url>)`, every other cell preserved). (validator: `runner roadmap-settle` exits 0)
+  (Implements: S1)
   - Relevant files: docs/fix/README.md, docs/ROADMAP.md
+
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | AC1 (D1 full restore) | the host call passes all three restored options — timeout, base URL, attribution | P1 | P1 | src/server/usage.ts | rg the call names the three options | the AC1 rg row in Evidence | planned |
+| O2 | AC3 (S2's own words) | the core's 10 s default must not silently return — the suite pins `timeoutMs ≥ 30_000` | P2 | P2 | test/usage-timeout.test.ts | `bun test test/usage-timeout.test.ts` exits 0 | the P2 test run in Evidence | planned |
+| O3 | AC4 (held-constant) | the snapshot's stored shape, the v1→v2 migration and the noKey/failed paths do not change | P3 | P3 | test/usage-migration.test.ts (existing suite stays green) | `bun run test:unit` exits 0 | the P3 gate run in Evidence | planned |
 
 ## Triaged steps
 
-(to be pasted verbatim by the lane after triage)
+> Paste of `runner unit-route --triage 15-usage-timeout-restoration` (2026-12-28), verbatim. This block is the machine's authoritative step list; the lane never re-derives or reorders it.
+
+```text
+TRIAGE — 15-usage-timeout-restoration (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Profile: 1 applied, 1 refused (ceremony-profile@1 — AGENTS.md ## Project charter)
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/15-usage-timeout-restoration
+relay-seam: ask (relay.seam; absent = relays) — the question stays open
+relay-next: create .agentic-workflow/relays/15-usage-timeout-restoration/ (charter → docs/fix/15-usage-timeout-restoration/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 15-usage-timeout-restoration P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/15-usage-timeout-restoration/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/15-usage-timeout-restoration", leg: "1") as the final action · legs: 5 = 4 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `runner relay check 15-usage-timeout-restoration` to PASS before writing `State: Complete`
+```
 
 ## Findings
 
@@ -178,10 +202,6 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
 
   Automated writed using a AI
   ```
-
-## Next
-
-Paste the triage block; execute P1–P4.
 
 ## Acceptance criteria
 
