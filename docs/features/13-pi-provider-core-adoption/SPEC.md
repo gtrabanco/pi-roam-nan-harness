@@ -258,7 +258,7 @@ scenario list, forge-read 2026-12-28) — frozen at triage; `ac-hash:` recorded.
   to exact `1.12.0`, verify `bun install` + `postinstall` patch still pass and
   the core resolves in a smoke import (validator: `bun run build` exits 0)
   (Implements: S1)
-   - Relevant files: package.json, bun.lock, src/, contract.ts
+   - Relevant files: package.json, src/, contract.ts
 - P2 — Install the seams at catalog-data level: `activateProfile` (NaN profile
   with the measured signals incl. `coldCacheCeilingTokens: 200_000`,
   `packageName: "pi-roam-nan-harness"`), `setCatalogAccess` (generatedModels +
@@ -273,15 +273,17 @@ scenario list, forge-read 2026-12-28) — frozen at triage; `ac-hash:` recorded.
   `deriveTwins` for the `-responses` twins, `parseCatalogSource` readback
   validated; every provenance note byte-identical (validator: `bun run
   generate-catalog` exits 0 and `git diff --numstat src/nan-catalog.generated.ts`
-  shows notes untouched) (Implements: S2)
+  shows notes untouched)
+  (Implements: S2, S5)
    - Relevant files: src/nan-catalog.generated.ts, src/nan-catalog-overrides.ts, scripts/
 - P4 — Replace the engine: delete the retired modules (Impact list), redirect
   `src/nan-catalog.ts`'s remaining pieces to the core, adopt
   `createNanCompatibleProvider` in the worker facet's request composition with
   `sinkMode: "none"`; parity tests for sanitizer/cache/overflow/guard behavior
   carried from the deleted suite files, red-first re-run (validator: `bun test
-  test/sanitizer-cache.test.ts` exits 0) (Implements: S1, S5)
-   - Relevant files: src/nan-requests.ts (deleted), src/openai-compat-sanitizer.ts (deleted), src/context-overflow-classifier.ts (deleted), src/reasoning-only-stream-guard.ts (deleted), src/attribution.ts (deleted), src/base-url.ts (deleted), src/value-utils.ts (deleted), src/nan-catalog.ts, worker.ts, src/worker/
+  test/sanitizer-cache.test.ts` exits 0)
+  (Implements: S1, S2, S5)
+   - Relevant files: src/nan-requests.ts, src/openai-compat-sanitizer.ts, src/context-overflow-classifier.ts, src/reasoning-only-stream-guard.ts, src/attribution.ts, src/base-url.ts, src/value-utils.ts, src/nan-catalog.ts, worker.ts, src/worker/
 - P5 — Facets through the core kit: `defineModelProviderContract` + the kind
   schemas, `defineRoamServerFacet`, `defineRoamWorkerFacet` +
   `workerHarnessPart`, `defineRoamAudioEngine` with NaN voices/endpoints, the
@@ -289,9 +291,9 @@ scenario list, forge-read 2026-12-28) — frozen at triage; `ac-hash:` recorded.
   counterpart with the NaN canvas envelope, widget gallery + `AnswerFoot` +
   `widgetTheme` with the NaN theme; delete `src/server/*`, `src/worker/*`,
   `src/web/*` internals the core replaces, keeping the NaN data modules they
-  injected (validator: `bun test test/server.test.ts` exits 0) (Implements: S2,
-  S5, and AC4's assembled-plugin wording)
-   - Relevant files: contract.ts, server.ts, worker.ts, web.tsx, src/server/ (deleted), src/worker/ (deleted), src/web/ (deleted), src/nan-usage.ts, src/nan-images.ts, src/nan-dedicated/endpoints.ts
+  injected (validator: `bun test test/server.test.ts` exits 0)
+  (Implements: S2, S5)
+   - Relevant files: ./contract.ts, ./server.ts, ./worker.ts, ./web.tsx, src/server/, src/worker/, src/web/, src/nan-usage.ts, src/nan-images.ts, src/nan-dedicated/endpoints.ts
 - P6 — Fold the 2026-12-28 deltas (AC3): 18 dashboard rows into the overrides
   notes (provenance + date per row), the 3 not-listed ids verified against the
   live `/v1/models` read (kept unless the live list drops them), both S1a
@@ -309,7 +311,8 @@ scenario list, forge-read 2026-12-28) — frozen at triage; `ac-hash:` recorded.
    - Relevant files: .github/workflows/publish.yml, scripts/release.ts, AGENTS.md, docs/workflow/REPOSITORY_STATE.md
 - P8 — Verification: full gate + both suites green at the unit head; retired
   module names sweep → 0; attribution identity test still green (validator:
-  `bun run check && bun run test` exits 0) (Implements: S5)
+  `bun run check && bun run test` exits 0)
+  (Implements: S1, S2, S3, S4, S5)
    - Relevant files: test/, src/
 
 ### Planning evidence
@@ -326,7 +329,7 @@ scenario list, forge-read 2026-12-28) — frozen at triage; `ac-hash:` recorded.
 
 ### Obligations
 
-| id | authority | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
 | O1 | AC1 (issue) | retired modules leave the tree, imports redirect to the bare root | P4 | P4 | executor | `rg -l` sweep → 0 | E-row with counts | planned |
 | O2 | AC2 (issue) | every provenance note survives the regeneration byte-identical | P3 | P3 | executor | note-count diff = 0 | E-row with the count | planned |
@@ -339,9 +342,22 @@ scenario list, forge-read 2026-12-28) — frozen at triage; `ac-hash:` recorded.
 
 ## Triaged steps
 
-> Pending — the paste happens after the unit doc exists for the router
-> (`runner unit-route --triage 13`), then this section carries the block
-> verbatim.
+> Paste the `## Triaged steps` block from `runner unit-route --triage 13-pi-provider-core-adoption` here verbatim (2026-12-28, exit 0):
+
+```text
+TRIAGE — 13-pi-provider-core-adoption (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: none
+Profile: 1 applied, 0 refused (ceremony-profile@1 — AGENTS.md ## Project charter)
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/13-pi-provider-core-adoption
+relay-seam: ask (relay.seam; absent = relays) — the question stays open
+relay-next: create .agentic-workflow/relays/13-pi-provider-core-adoption/ (charter → docs/features/13-pi-provider-core-adoption/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 13-pi-provider-core-adoption P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/13-pi-provider-core-adoption/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/13-pi-provider-core-adoption", leg: "1") as the final action · legs: 9 = 8 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #13` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `runner relay check 13-pi-provider-core-adoption` to PASS before writing `State: Complete`
+```
+
+The relay-seam line's question is already answered: **relay legs** (owner,
+2026-12-28 — Log D2).
 
 ## Findings
 
