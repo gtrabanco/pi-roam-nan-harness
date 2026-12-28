@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.12.0] - 2026-12-28
+
+### Added
+
+- pi 1.12.0 parity: the kind implements ModelProvider v2 (thinkingLevels from each model's own reasoning/thinkingLevelMap), the page suite runs on the Chromium component kit, release stamped 1.12.0 (#11)
+
 ## [1.11.3] - 2026-12-25
 
 ### Fixed
