@@ -3,26 +3,33 @@
 // the `refreshUsage` read — `GET /v1/usage`, the stored key read within the
 // call and zeroed after (`withSecret`). Values carry no secret; the key
 // never leaves the server.
+//
+// The endpoint read and the snapshot shaping come from `pi-provider-core`'s
+// usage module (`pi-provider-core/pi-roam`) with the NaN quota table injected;
+// this file keeps the per-thing value declaration (its v1 → v2 migration) and
+// the credential plumbing the core's module leaves to the host.
 
 import type { Ctx, EpochMs, IdOf, PiRoamPrincipal, Static } from "@earendil-works/pi-roam/v1";
 import { Secrets, withSecret } from "@earendil-works/pi-roam/v1/server/secrets";
-import { NanModels, UsageSnapshot, type UsageSnapshotModel } from "../../contract.ts";
-import { nanProviderPlugin } from "../../plugin.ts";
-import {
-	fetchUsageReport,
-	type UsageModelTotals,
-	type UsageReport,
-	type UsageTotals,
-	usageWindow,
-} from "../nan-usage-data.ts";
-import { type Credential, hasKey } from "./credentials.ts";
 import { isObject } from "pi-provider-core";
+import {
+	DEFAULT_USAGE_DAYS,
+	fetchUsageReport,
+	quotaRows,
+	usageSnapshotFailure,
+	usageSnapshotOf,
+	usageWindow,
+} from "pi-provider-core/pi-roam";
+import { NanModels, UsageSnapshot } from "../../contract.ts";
+import { nanProviderPlugin } from "../../plugin.ts";
+import { NAN_QUOTA_TABLE } from "../nan-usage-data.ts";
+import { type Credential, hasKey } from "./credentials.ts";
 
 /** Nothing read yet. */
 const EMPTY: Static<typeof UsageSnapshot> = {
 	status: "failed",
 	at: 0 as EpochMs,
-	days: 30,
+	days: DEFAULT_USAGE_DAYS,
 };
 
 /** The kind's usage value per provider thing (`gtrabanco.nan.usage`). */
@@ -32,6 +39,12 @@ export const Usage = nanProviderPlugin.thingValue(NanModels, "usage", {
 	empty: EMPTY,
 	migrate: migrateUsageSnapshotV1,
 });
+
+/**
+ * The NaN quota table the core's usage module renders statically, with absent
+ * caps defaulted to 0 in declaration order.
+ */
+export const NAN_QUOTA_ROWS = quotaRows(NAN_QUOTA_TABLE);
 
 /**
  * Version 1 stored the same shape before `credits.modelLimits` and `byDay`
@@ -46,65 +59,12 @@ export function migrateUsageSnapshotV1(old: unknown): Static<typeof UsageSnapsho
 	const v2: Static<typeof UsageSnapshot> = {
 		status: status === "ok" || status === "noKey" ? status : "failed",
 		at: (typeof at === "number" ? at : 0) as EpochMs,
-		days: typeof days === "number" && days >= 1 && days <= 90 ? days : DEFAULT_DAYS,
+		days: typeof days === "number" && days >= 1 && days <= 90 ? days : DEFAULT_USAGE_DAYS,
 	};
 	if (isObject(totals)) v2.totals = totals as Static<typeof UsageSnapshot>["totals"];
 	if (isObject(credits)) v2.credits = credits as Static<typeof UsageSnapshot>["credits"];
 	if (Array.isArray(byModel)) v2.byModel = byModel as Static<typeof UsageSnapshot>["byModel"];
 	return v2;
-}
-
-/** The window's default length and the per-model breakdown's cap. */
-const DEFAULT_DAYS = 30;
-const BY_MODEL_MAX = 24;
-
-/** The report's answer as the snapshot keeps it. */
-function snapshotOf(report: UsageReport, days: number, at: Static<typeof EpochMs>): Static<typeof UsageSnapshot> {
-	const totals: UsageTotals = report.totals;
-	const credits = report.credits;
-	// Heaviest first: the donut draws the top of the list and folds the rest into Other.
-	const byModel = [...totals.by_model]
-		.toSorted((a, b) => b.credits - a.credits || b.total_tokens - a.total_tokens)
-		.slice(0, BY_MODEL_MAX);
-	return {
-		status: "ok",
-		at,
-		days,
-		totals: {
-			promptTokens: totals.prompt_tokens,
-			cachedTokens: totals.cached_tokens,
-			completionTokens: totals.completion_tokens,
-			apiRequests: totals.api_requests,
-			credits: totals.credits,
-		},
-		// Not billed in credits: the billing section stays out.
-		...(credits === null
-			? {}
-			: {
-					credits: {
-						allowance: credits.allowance,
-						used: credits.used,
-						remaining: credits.remaining,
-						packCredits: credits.pack_credits,
-						frozen: credits.frozen,
-						periodStart: credits.period_start,
-						periodEnd: credits.period_end,
-					},
-				}),
-		...(byModel.length > 0 ? { byModel: byModel.map(modelOf) } : {}),
-	};
-}
-
-/** One `/usage` row's per-model totals, as the snapshot keeps it. */
-function modelOf(row: UsageModelTotals): UsageSnapshotModel {
-	return {
-		model: row.model,
-		promptTokens: row.prompt_tokens,
-		cachedTokens: row.cached_tokens,
-		completionTokens: row.completion_tokens,
-		apiRequests: row.api_requests,
-		credits: row.credits,
-	};
 }
 
 /** Milliseconds since the epoch, as the value keeps it. */
@@ -124,15 +84,11 @@ export async function refreshUsage(
 	days: number | undefined,
 	ctx: Ctx<PiRoamPrincipal>,
 ): Promise<Static<typeof UsageSnapshot>> {
-	const windowDays = Math.min(Math.max(Math.trunc(days ?? DEFAULT_DAYS), 1), 90);
+	const window = usageWindow(days ?? DEFAULT_USAGE_DAYS);
 	const value = usage;
 	const credentialRow = credential.value.value;
 	if (!hasKey(credentialRow)) {
-		const noKey: Static<typeof UsageSnapshot> = {
-			status: "noKey",
-			at: now(),
-			days: windowDays,
-		};
+		const noKey = usageSnapshotFailure("noKey", window.days, now()) as Static<typeof UsageSnapshot>;
 		await value.update(() => noKey, ctx);
 		return noKey;
 	}
@@ -145,15 +101,11 @@ export async function refreshUsage(
 				const apiKey = (JSON.parse(new TextDecoder().decode(bytes)) as { apiKey?: string }).apiKey ?? "";
 				const outcome = await fetchUsageReport({
 					apiKey,
-					window: usageWindow(windowDays),
+					window,
 				});
 				return outcome.ok
-					? snapshotOf(outcome.report, windowDays, now())
-					: ({
-							status: "failed" as const,
-							at: now(),
-							days: windowDays,
-						} satisfies Static<typeof UsageSnapshot>);
+					? (usageSnapshotOf(outcome.report, window.days, now()) as Static<typeof UsageSnapshot>)
+					: (usageSnapshotFailure("failed", window.days, now()) as Static<typeof UsageSnapshot>);
 			} finally {
 				bytes.fill(0);
 			}

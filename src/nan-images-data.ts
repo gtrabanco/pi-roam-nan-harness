@@ -27,6 +27,7 @@
 import { Buffer } from "node:buffer";
 import type { AssistantImages, ImageModel, ProviderImages } from "@earendil-works/pi-roam/v1/worker";
 import { withProviderAttribution } from "pi-provider-core";
+import { injectableImageConfig, type ImageSizeConfig } from "pi-provider-core/pi-roam";
 
 // ── Custom API id ──────────────────────────────────────────────────────────
 
@@ -162,6 +163,18 @@ export const NAN_ASPECT_RATIO_SIZES: Readonly<Record<string, string>> = {
 	"3:2": "1536x1024",
 	"2:3": "1024x1536",
 };
+
+/**
+ * The NaN canvas envelope the core's images module consumes: side grid
+ * (16, 256-1536), ratio range (1:3-3:1) and the aspect-ratio table above. The
+ * rule text derives from the limits, so it always matches the checks that run.
+ */
+export const NAN_IMAGE_SIZE_CONFIG: ImageSizeConfig = injectableImageConfig({
+	providerName: "NaN",
+	aspectRatioSizes: NAN_ASPECT_RATIO_SIZES,
+	side: { divisibleBy: 16, min: 256, max: 1536 },
+	ratio: { min: 1 / 3, max: 3 },
+});
 
 const SIZE_PATTERN = /^(\d{1,5})x(\d{1,5})$/i;
 const RATIO_PATTERN = /^(\d{1,4})\s*[:/]\s*(\d{1,4})$/i;

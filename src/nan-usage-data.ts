@@ -4,6 +4,7 @@
 // `totals` always spans the whole window, so the daily rows are never needed.
 // Rate limit: 30 requests/min, separate from the model endpoints.
 
+import type { QuotaRow } from "pi-provider-core/pi-roam";
 import { activateNanProfile } from "./nan-profile.ts";
 import {
 	PROVIDER_ATTRIBUTION_HEADER,
@@ -17,6 +18,15 @@ activateNanProfile();
 
 /** NaN's usage endpoint path, API-key authed. */
 export const NAN_USAGE_PATH = "/usage";
+
+/**
+ * NaN's documented quota table, injected into the core's usage module. NaN
+ * publishes no per-model token caps on its rates page (billing runs in
+ * credits, per membership) — the table is empty, so the static usage message
+ * names no cap the account does not have. Rows enter here only with a cited
+ * source, the same rule the catalog's provenance notes follow.
+ */
+export const NAN_QUOTA_TABLE: readonly QuotaRow[] = [];
 
 /** The read's abort: `/usage`'s cold path aggregates ~10 s (measured 2026-12-25: 9.3–9.7 s on the first hit after ~60 s, ~0.2 s warm), so the read waits well past it. */
 export const USAGE_TIMEOUT_MS = 30_000;

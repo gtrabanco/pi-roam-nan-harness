@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fetchUsageReport, usageWindow } from "../src/nan-usage-data.ts";
-import { isAudioContainer, knownVoice, speakAudio, transcribeAudio, VOICES } from "../src/server/audio.ts";
+import { isAudioContainer, knownVoice } from "pi-provider-core/pi-roam";
+import { nanAudioEngine } from "../src/nan-audio-runtime.ts";
+import { nanAudioConfig, VOICES } from "../src/server/audio.ts";
 
 test("usageWindow clamps to 90 days and answers inclusive dates", () => {
 	const window90 = usageWindow(400);
@@ -77,54 +79,53 @@ test("fetchUsageReport maps a refused endpoint to error with its status", async 
 
 const WAV = new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
 
-test("transcribeAudio posts the audio as multipart and answers the text", async () => {
+test("the core audio engine posts the audio as multipart and answers the text", async () => {
 	let seen: FormData | undefined;
-	const text = await transcribeAudio({
-		apiKey: "sk-test",
-		audio: WAV,
-		name: "clip.wav",
-		language: "es",
-		fetchImpl: async (_input, init) => {
-			seen = init?.body as FormData;
-			return new Response(JSON.stringify({ text: "hola" }), { status: 200 });
+	const text = await nanAudioEngine.transcribe(
+		{ audio: WAV, name: "clip.wav", language: "es" },
+		{
+			apiKey: "sk-test",
+			fetchImpl: async (_input, init) => {
+				seen = init?.body as FormData;
+				return new Response(JSON.stringify({ text: "hola" }), { status: 200 });
+			},
 		},
-	});
+	);
 	assert.equal(text, "hola");
 	assert.equal(seen?.get("model"), "whisper");
 });
 
-test("transcribeAudio refuses what no container sniff passes", async () => {
+test("the core audio engine refuses what no container sniff passes", async () => {
 	await assert.rejects(
-		transcribeAudio({
-			apiKey: "sk",
-			audio: new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
-			name: "noise.bin",
-			fetchImpl: async () => new Response("{}", { status: 200 }),
-		} as never),
+		nanAudioEngine.transcribe(
+			{ audio: new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]), name: "noise.bin" },
+			{ apiKey: "sk", fetchImpl: async () => new Response("{}", { status: 200 }) },
+		),
 		/recognised audio container/,
 	);
 	assert.ok(!isAudioContainer(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])));
 	assert.ok(isAudioContainer(WAV));
 });
 
-test("speakAudio answers the audio bytes with the format's mime type", async () => {
-	const made = await speakAudio({
-		apiKey: "sk-test",
-		text: "hola",
-		voice: "ef_dora",
-		fetchImpl: async (_input, init) => {
-			const body = JSON.parse(String(init?.body));
-			assert.equal(body.model, "kokoro");
-			assert.equal(body.voice, "ef_dora");
-			return new Response(new Uint8Array([1, 2, 3]), { status: 200 });
+test("the core audio engine answers the audio bytes with the format's mime type", async () => {
+	const made = await nanAudioEngine.speak(
+		{ text: "hola", voice: "ef_dora" },
+		{
+			apiKey: "sk-test",
+			fetchImpl: async (_input, init) => {
+				const body = JSON.parse(String(init?.body));
+				assert.equal(body.model, "kokoro");
+				assert.equal(body.voice, "ef_dora");
+				return new Response(new Uint8Array([1, 2, 3]), { status: 200 });
+			},
 		},
-	});
+	);
 	assert.equal(made.mimeType, "mp3");
-	assert.equal(made.bytes.length, 3);
+	assert.equal(made.audio.length, 3);
 });
 
 test("the voice catalog carries the documented voices", () => {
 	assert.ok(Object.keys(VOICES).length > 1);
-	assert.ok(knownVoice("af_heart"));
-	assert.ok(!knownVoice("obama"));
+	assert.ok(knownVoice(nanAudioConfig(), "af_heart"));
+	assert.ok(!knownVoice(nanAudioConfig(), "obama"));
 });

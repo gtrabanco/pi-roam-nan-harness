@@ -1,9 +1,3 @@
-// The NaN model provider on the server: the kind's object (its info, its
-// models, its connection, one request's auth, sign-in again), the sign-in
-// flow, and the kind's model definitions. A credential is a person's
-// decision; its key never leaves the server: `authorize` answers one
-// request's auth in memory, for the request that asked.
-
 import {
 	type Ctx,
 	constant,
@@ -17,48 +11,47 @@ import {
 	type PiRoamPrincipal,
 } from "@earendil-works/pi-roam/v1";
 import type { AttemptId } from "@earendil-works/pi-roam/v1/auth";
-import type {
-	ModelInfo,
-	ModelProviderInfo,
-	ProviderTypeId,
-} from "@earendil-works/pi-roam/v1/providers";
+import type { ModelInfo, ModelProviderInfo, ProviderTypeId } from "@earendil-works/pi-roam/v1/providers";
 import { callerOf, thingServer } from "@earendil-works/pi-roam/v1/server";
 import { CredentialFlows } from "@earendil-works/pi-roam/v1/server/auth";
 import { ModelDefinitions, ModelRows, modelInfo, typedModelInfo } from "@earendil-works/pi-roam/v1/server/providers";
-import { NanModels } from "./contract.ts";
+import {
+	connectionPatchGuard,
+	defineRoamServerFacet,
+	hasCredentialKey,
+	modelsRefreshedAtOf,
+	providerInfo,
+} from "pi-provider-core/pi-roam";
+import { NanModels, nanContract } from "./contract.ts";
+import { nanDefinition } from "./definition.ts";
 import { messages } from "./messages.ts";
 import { NAN_MODELS, NAN_TYPED_MODELS } from "./src/nan-catalog.ts";
-import { speakAudio, transcribeAudio } from "./src/server/audio.ts";
+import { nanAudioEngine } from "./src/nan-audio-runtime.ts";
 import {
 	ApiChoice,
 	adoptCredential,
 	authorize,
 	Connection,
 	Credential,
-	hasKey,
 	PromptCacheSettings,
 	withPromptCacheChange,
 } from "./src/server/credentials.ts";
-import { RefreshStamp, refreshModels, refreshedAtOf } from "./src/server/models-refresh.ts";
+import { RefreshStamp, refreshModels } from "./src/server/models-refresh.ts";
 import { nanFlow } from "./src/server/sign-in.ts";
 import { refreshUsage, Usage } from "./src/server/usage.ts";
-
-/** The provider's name as everyone let in sees it. */
-const PROVIDER_NAME = "NaN";
+/** The kind's catalog status: listed (its models are the plugin's own data). */
+const LISTED: ModelProviderInfo["catalog"] = { kind: "listed" };
 
 /** Its pi-ai provider id: pi-ai has no NaN provider, so the kind labels its own. */
 const PROVIDER_TYPE = "nan" as ProviderTypeId;
 
-/** The models' summaries, sorted by name then id (ModelRows's order), one frozen array. */
+/** The models' summaries: every shipped model once, sorted by name then id (the core kit's rows). */
 const MODEL_ROWS: readonly ModelInfo[] = Object.freeze(
 	NAN_MODELS.map(modelInfo).toSorted((a, b) => ModelRows.compare(a, b)),
 );
 
 /** The models member's whole value: every model once, no more behind it. */
 const MODEL_LIST = constant({ rows: [...MODEL_ROWS], moreAfter: false });
-
-/** The kind's catalog status: listed (its models are the plugin's own data). */
-const LISTED: ModelProviderInfo["catalog"] = { kind: "listed" };
 
 /**
  * The kind's model definitions: every shipped model's pi-ai definition (plain
@@ -76,6 +69,8 @@ const personOf = (caller: { readonly kind: string; readonly person?: PersonId })
 	caller.kind === "person" ? (caller.person ?? "") : "";
 
 export default defineFacet((host: FacetHost<PiRoamPrincipal>, self: FacetSelf) => {
+	const facet = defineRoamServerFacet(nanDefinition, nanContract, host);
+	void facet;
 	thingServer(host, NanModels, {
 		// Device policy may restrict making NaN providers (`make`, by the kind's entry or the interface's).
 		policy: { restrict: {} },
@@ -87,7 +82,7 @@ export default defineFacet((host: FacetHost<PiRoamPrincipal>, self: FacetSelf) =
 			const connection = Connection.at(self, thing);
 			const api = ApiChoice.at(self, thing);
 			const refreshed = RefreshStamp.at(self, thing);
-			const signedIn = self.derive([credential.value], ([row]) => hasKey(row));
+			const signedIn = self.derive([credential.value], ([row]) => hasCredentialKey(row));
 			return {
 				// The kind's own state and method (its `making` wrote the connection's row).
 				api: api.value,
@@ -100,8 +95,9 @@ export default defineFacet((host: FacetHost<PiRoamPrincipal>, self: FacetSelf) =
 					},
 					ctx: Ctx<PiRoamPrincipal>,
 				) => {
-					if (patch.baseUrl != null && !patch.baseUrl.startsWith("https://")) {
-						throw invalid("args", `nan-provider: ${thing}'s address must be https`, {
+					const refusal = connectionPatchGuard(patch);
+					if (refusal !== undefined) {
+						throw invalid("args", `nan-provider: ${thing}: ${refusal}`, {
 							message: messages.message("badUrl"),
 						});
 					}
@@ -112,18 +108,19 @@ export default defineFacet((host: FacetHost<PiRoamPrincipal>, self: FacetSelf) =
 					return null;
 				},
 				// The interface's members over every held model provider.
-				info: self.derive([signedIn], ([signed]): ModelProviderInfo => ({
-					providerType: PROVIDER_TYPE,
-					providerName: PROVIDER_NAME,
-					method: "api_key",
-					status: signed ? "signedIn" : "signInAgain",
-					catalog: LISTED,
-				})),
+				info: self.derive(
+					[signedIn],
+					([signed]): ModelProviderInfo => ({
+						...providerInfo(nanContract.identity, Boolean(signed)),
+						providerType: PROVIDER_TYPE,
+						catalog: LISTED,
+					}),
+				),
 				models: MODEL_LIST,
 				// When the live /v1/models merge last ran: `none` without a key, `never` until it
 				// ever ran, `refreshed { at }` after — the same state every reader sees.
 				modelsRefreshedAt: self.derive([refreshed.value, signedIn], ([stamp, signed]) =>
-					refreshedAtOf(stamp, Boolean(signed)),
+					modelsRefreshedAtOf(stamp, Boolean(signed)) as never,
 				),
 				promptCache: promptCache.value,
 				authorize: async (_args, ctx: Ctx<PiRoamPrincipal>) => authorize(thing, credential, ctx),
@@ -152,28 +149,33 @@ export default defineFacet((host: FacetHost<PiRoamPrincipal>, self: FacetSelf) =
 				usage: usageValue.value,
 				refreshUsage: async ({ days }, ctx: Ctx<PiRoamPrincipal>) =>
 					refreshUsage(thing, usageValue, credential, days, ctx),
-				// The media calls (the kind's `audio` tick): the key from this request's auth, the bytes within the call.
+				// The media calls (the kind's `audio` tick): the key from this request's auth, the
+				// bytes within the call. The core audio engine owns endpoints, voices and caps.
 				transcribe: async ({ audio, name, language, verbose }, ctx: Ctx<PiRoamPrincipal>) => {
 					const { auth } = await authorize(thing, credential, ctx);
-					const text = await transcribeAudio({
-						apiKey: auth.apiKey ?? "",
-						audio,
-						name,
-						...(language === undefined ? {} : { language }),
-						...(verbose === undefined ? {} : { verbose }),
-					});
+					const text = await nanAudioEngine.transcribe(
+						{
+							audio,
+							name,
+							...(language === undefined ? {} : { language }),
+							...(verbose === undefined ? {} : { verbose }),
+						},
+						{ apiKey: auth.apiKey ?? "" },
+					);
 					return { text };
 				},
 				speak: async ({ text, voice, format, speed }, ctx: Ctx<PiRoamPrincipal>) => {
 					const { auth } = await authorize(thing, credential, ctx);
-					const made = await speakAudio({
-						apiKey: auth.apiKey ?? "",
-						text,
-						...(voice === undefined ? {} : { voice }),
-						...(format === undefined ? {} : { format }),
-						...(speed === undefined ? {} : { speed }),
-					});
-					return { audio: made.bytes, mimeType: made.mimeType };
+					const made = await nanAudioEngine.speak(
+						{
+							text,
+							...(voice === undefined ? {} : { voice }),
+							...(format === undefined ? {} : { format }),
+							...(speed === undefined ? {} : { speed }),
+						},
+						{ apiKey: auth.apiKey ?? "" },
+					);
+					return { audio: made.audio, mimeType: made.mimeType };
 				},
 			};
 		},

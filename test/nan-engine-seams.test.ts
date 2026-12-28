@@ -15,6 +15,9 @@ import {
 	withProviderAttribution,
 } from "pi-provider-core";
 import "./../src/nan-engine.ts";
+import { defineModelProviderContract, defineRoamProviderPlugin } from "pi-provider-core/pi-roam";
+import { nanContract } from "../contract.ts";
+import { nanDefinition } from "../definition.ts";
 import { MEASURED_PINS, NON_CHAT_MODEL_IDS } from "../src/nan-catalog.ts";
 import { GENERATED_CATALOG_META, NAN_GENERATED_MODELS } from "../src/nan-catalog.generated.ts";
 
@@ -88,4 +91,25 @@ test("the attribution header value carries this package's identity (AC6 / INV-01
 	const model: { id: string; headers?: Record<string, string> } = { id: "m" };
 	const tagged = withProviderAttribution(model);
 	assert.equal(tagged.headers?.[PROVIDER_ATTRIBUTION_HEADER], value);
+});
+
+test("the NaN definition wires through the core kit and the contract is the core blueprint's own", () => {
+	// P5: the facets compose from the definition through the core's kit —
+	// validation at wire-up, the three facet names, and the kind contract the
+	// blueprint answers for the NaN identity.
+	const kit = defineRoamProviderPlugin(nanDefinition.profile, nanDefinition);
+	assert.deepEqual(kit.names, {
+		kind: "nan.model-provider",
+		server: "nan.server",
+		worker: "nan.worker",
+		images: "nan.images",
+	});
+	const blueprint = defineModelProviderContract({
+		providerId: "nan",
+		providerName: "NaN",
+		kindLabel: "nan.model-provider",
+	});
+	assert.deepEqual(nanContract.identity, blueprint.identity);
+	assert.deepEqual(nanContract.kindLabel, blueprint.kindLabel);
+	assert.deepEqual(nanContract.values, blueprint.values);
 });
