@@ -150,6 +150,8 @@ One entry per step taken. Format exactly:
 
 2026-12-27 23:55 — unit opened from issue #11: pre-spec + forge-read + upstream diffs verified (pi-roam 1.12.0 providers contract v2 ModelInfo.thinkingLevels; pi-ai 1.12.0 wire byte-identical); triage pasted in triage.md; tier standard → triage.md — next: /execute-phase 11-pi-1120-parity P1 after relay answer
 2026-12-27 23:57 — phase-lint PASS 4/4 after two lint repairs (relevant-files glob, validator outcome) → phase-lint 043308a8 — next: relay packet bootstrap
+2026-12-28 00:40 — leg 1 — pi-roam 1.12.0 installed (devDep + lockfile); patch-bun-compat guarded for removed testing/page/dom.js; discovery: pi-roam 1.12.0 removed the jsdom page kit (/v1/testing/page) — page suite blocked, Q2 recorded → bun.lock @ 1.12.0 + scripts/patch-bun-compat.ts (working tree, uncommitted) — next: owner answer to Q2 (page-kit migration), then P2
+2026-12-28 01:40 — leg 2 — P1 green: test/web-settings.test.tsx rewritten as 13 componentPage cases (real Chromium; the provider made by the page's person for Manage, a viewer for the widget-tick gate, refresh refusal via page.calls.refuse) + test/web-settings.node.ts (seeds: credential, usage snapshot, refresh stamp) + test/web-settings.server.ts (builtIns copy root, since the component server's default built-in root refuses the plugin's API imports as outside its root); test:page/test:node switch to the node testing/register runner; CI installs Chromium; path-protection records (D4) added → 13 page pass (node register, Chromium), 37 unit pass + 1 skip (bun), bun run check exit 0 + bun lint 0 — next: P2 kind v2 (contract.ts version: 2, thinkingLevels assertion, AC2/AC3)
 ## Next
 
 The triaged steps are implement + evidence only (trivial scope elsewhere; release

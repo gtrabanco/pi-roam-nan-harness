@@ -8,7 +8,7 @@
 //
 // Run by `bun install`'s postinstall (`bun run patch:bun-compat`); idempotent — each patch applies once.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 
@@ -85,19 +85,22 @@ if (!source.includes("typeof registerHooks")) {
 	patched.push("testing-register.js: registerHooks guarded");
 }
 
+// pi-roam 1.12.0 dropped the jsdom page kit this guarded (`testing/page/dom.js`); newer trees ship no such file.
 const dom = join(root, "src", "api", "v1", "testing", "page", "dom.js");
-source = read(dom);
-if (!source.includes("typeof registerHooks")) {
-	write(
-		dom,
-		source
-			.replace(
-				'import { registerHooks } from "node:module";',
-				'import * as __nodeModule from "node:module";\nconst registerHooks = __nodeModule.registerHooks;',
-			)
-			.replace("registerHooks({", 'if (typeof registerHooks === "function") registerHooks({'),
-	);
-	patched.push("testing/page/dom.js: registerHooks guarded");
+if (existsSync(dom)) {
+	source = read(dom);
+	if (!source.includes("typeof registerHooks")) {
+		write(
+			dom,
+			source
+				.replace(
+					'import { registerHooks } from "node:module";',
+					'import * as __nodeModule from "node:module";\nconst registerHooks = __nodeModule.registerHooks;',
+				)
+				.replace("registerHooks({", 'if (typeof registerHooks === "function") registerHooks({'),
+		);
+		patched.push("testing/page/dom.js: registerHooks guarded");
+	}
 }
 
 console.log(patched.length > 0 ? `bun-compat patched: ${patched.join("; ")}` : "bun-compat: already patched");
