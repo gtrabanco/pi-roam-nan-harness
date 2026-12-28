@@ -1,0 +1,119 @@
+{
+  "unit": "11-pi-1120-parity",
+  "base": "e52370b14b693e52a51af3517f655f82706579e1",
+  "head": "175a7a9755a415743143a6713253518fe6240ba6",
+  "inventory": [
+    {
+      "path": ".agentic-workflow/journal/20261228T032710Z-feat-11-pi-1120-parity-narrative-01a2ba00-865b-70ef-acee-9026216a9916.md",
+      "status": "pending",
+      "mark": null,
+      "reason": null,
+      "at": null
+    },
+    {
+      "path": ".github/workflows/publish.yml",
+      "status": "pending",
+      "mark": null,
+      "reason": null,
+      "at": null
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "pending",
+      "mark": null,
+      "reason": null,
+      "at": null
+    },
+    {
+      "path": "bun.lock",
+      "status": "pending",
+      "mark": null,
+      "reason": null,
+      "at": null
+    },
+    {
+      "path": "contract.ts",
+      "status": "pending",
+      "mark": null,
+      "reason": null,
+      "at": null
+    },
+    {
+      "path": "docs/features/11-pi-1120-parity/SPEC.md",
+      "status": "pending",
+      "mark": null,
+      "reason": null,
+      "at": null
+    },
+    {
+      "path": "docs/features/11-pi-1120-parity/decisions.md",
+      "status": "pending",
+      "mark": null,
+      "reason": null,
+      "at": null
+    },
+    {
+      "path": "docs/features/11-pi-1120-parity/triage.md",
+      "status": "pending",
+      "mark": null,
+      "reason": null,
+      "at": null
+    },
+    {
+      "path": "docs/pre-spec/2026-12-27-pi-1120-parity.md",
+      "status": "pending",
+      "mark": null,
+      "reason": null,
+      "at": null
+    },
+    {
+      "path": "package.json",
+      "status": "pending",
+      "mark": null,
+      "reason": null,
+      "at": null
+    },
+    {
+      "path": "plugin.json",
+      "status": "pending",
+      "mark": null,
+      "reason": null,
+      "at": null
+    },
+    {
+      "path": "scripts/patch-bun-compat.ts",
+      "status": "pending",
+      "mark": null,
+      "reason": null,
+      "at": null
+    },
+    {
+      "path": "test/server.test.ts",
+      "status": "pending",
+      "mark": null,
+      "reason": null,
+      "at": null
+    },
+    {
+      "path": "test/web-settings.node.ts",
+      "status": "pending",
+      "mark": null,
+      "reason": null,
+      "at": null
+    },
+    {
+      "path": "test/web-settings.server.ts",
+      "status": "pending",
+      "mark": null,
+      "reason": null,
+      "at": null
+    },
+    {
+      "path": "test/web-settings.test.tsx",
+      "status": "pending",
+      "mark": null,
+      "reason": null,
+      "at": null
+    }
+  ]
+}
