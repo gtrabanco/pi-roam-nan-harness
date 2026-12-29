@@ -14,7 +14,7 @@ table — history lives in git log + closed issues.
 
 | Folder | Topic | Status | Depends on | Issue |
 | ------ | ----- | ------ | ---------- | ----- |
-| | | | | |
+| [16-usage-widget-pin-persistence](16-usage-widget-pin-persistence/SPEC.md) | the usage widget's rail pin survives a reload (`stored` slot + full-page reload test) | in-progress | none | [#16](https://github.com/gtrabanco/pi-roam-nan-harness/issues/16) |
 
 ---
 
