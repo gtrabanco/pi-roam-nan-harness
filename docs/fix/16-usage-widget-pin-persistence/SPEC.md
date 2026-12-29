@@ -252,10 +252,13 @@ relay-next: create .agentic-workflow/relays/16-usage-widget-pin-persistence/ (ch
   > - [ ] Page test: pin → reload → widget still in the rail; unpin → reload → gone
   > - [ ] Gate green
 - **D1 correction note** — the acceptance's "page test" reads as the **full-page tier** per the owner's answer (decisions.md D1): this repo's `componentPage` stand-in cannot reload; S3 records the correction appended to the issue's words.
+- **P1** — 2026-12-29 00:00 UTC, unit opened: pre-spec written (Q1), issue read via forge-read, spec cut with S1–S4, decisions.md (Q1→D1, owner answer), triage block pasted verbatim, phase-lint PASS (6/6 ×3, fingerprint fe748564), unit-doc validate ok, ac-hash recorded (sha256 of `## Specs`), indexes registered (ROADMAP § Fixes + fix README), baseline gate green (E1, E2) · commit bce215d · next: owner choice — relay legs or inline `/execute-phase --fix 16 P1`.
+- **E1** — 2026-12-29, `bun run check` · exit 0 · typecheck + lint (53 files) + plugin check green; two npm-search warnings pre-exist (package.json keywords/description), not this unit's.
+- **E2** — 2026-12-29, `bun run test:page` · exit 0 · 13 tests, 13 pass, 0 fail, 68726 ms — the baseline the unit must hold (CHROMIUM_BIN set to the playwright cache's Chromium 161).
 
 ## Next
 
-Paste the triage block (§ Triaged steps) and run P1.
+ASK the owner (relay legs, or inline `/execute-phase --fix 16 P1` (tier: cheap)) and stop for the answer — the triage block's `relay: bootstrap-needed` lines own this hand-off.
 
 ## References
 
