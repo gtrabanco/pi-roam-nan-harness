@@ -210,6 +210,13 @@ relay-next: create .agentic-workflow/relays/16-usage-widget-pin-persistence/ (ch
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F1 | — | review-code | SUGGESTION | blocking | source | fold |
+| F2 | — | review-security | SUGGESTION | blocking | source | fold |
+| F3 | — | review-design | SUGGESTION | blocking | source | fold |
+| F4 | — | review-a11y | SUGGESTION | blocking | source | fold |
+| F5 | — | review-brand | SUGGESTION | blocking | source | fold |
+| F6 | — | review-seo | SUGGESTION | blocking | source | fold |
+| F7 | — | review-perf | SUGGESTION | blocking | source | fold |
 
 ## Log
 
@@ -263,10 +270,15 @@ relay-next: create .agentic-workflow/relays/16-usage-widget-pin-persistence/ (ch
 - **P1** — 2026-12-29, P1 done: `WidgetShown` declares `stored: { version: 1, schema: bool() }` (importing `bool` from `@earendil-works/pi-roam/v1`); nothing else in `src/web/usage.tsx` changed (O1, E4).
 - **P2** — 2026-12-29, P2 done: the repo's first full-page suite lands at `test/full-page/usage-widget-persistence.test.ts` + `test/full-page/usage-widget-persistence.node.ts` (the provider thing + stored usage snapshot seed); the provider thing lives at Pi (the rail root, `path[0]` of the address) and is made by the owner person so the card draws its pin switch (the Widget tick lives on Manage); the card's real switch toggles the slot, `Browser.reload()` proves pin→reload→in the rail and unpin→reload→gone (O2, O4; E3 red, E5 green). `package.json`'s `test:page` now sets `PI_ROAM_BROWSER_TESTS=1` and runs `test/full-page/*.test.ts` beside the component suite — `test:unit`'s `./test/*.test.ts` glob does not load the full-page file. `path-protection-records@1` rows for both new files recorded in `decisions.md`.
 - **P3** — 2026-12-29, P3 done: the gate green — `bun run check` (E6) and `bun run test` (E7, unit 63 pass · 1 skip · 0 fail, page 14 pass). S1–S4 satisfied; next gaps are the final review (fresh leg) and the close-out ladder (push, PR `Closes #16`, review receipt, `runner relay check` PASS).
+- **R1** — HEAD 79b5f456446b, cycle 1, review-change standard-tier (fused-inline + review-verify isolated, subagent isolation degraded to fresh-context fallback per the report), verdict: PASS
+  - findings: 7 axis rows, all no-finding coverage records (F1–F7, SUGGESTION, classed source/route ignore — nothing to fold)
+  - manual checks: 1 — visual: pin the widget in a real build, reload, confirm the rail widget draws with expected styling (DOM assertions automated; visual quality is human-only)
+- **REVIEW-RAN** — HEAD 79b5f456446bcd2f1efefd934c13c059e11ac481 | n/a | n/a | review-mark | n/a | n/a
+- **GATE-RAN** — HEAD 79b5f456446bcd2f1efefd934c13c059e11ac481 | bun run check && bun run test (scripts/local-gate.ts, 2/2 steps) | exit 0 | manifest 1811f5c17549c2a3b45446979d9c111e6139273cf3fd2c3e8407cdcd0a51137c
 
 ## Next
 
-Final review (fresh leg) of P1–P3 against S1–S4, then the close-out ladder: push the branch, open the PR with `Closes #16`, post the `/review-change` receipt at the PR head, `runner relay check 16-usage-widget-pin-persistence` PASS before `State: Complete`.
+Review passed (R1, cycle 1, PASS at 79b5f45). Close-out ladder: push the branch, open the PR with `Closes #16`, post the `/review-change` receipt at the PR head, `runner relay check 16-usage-widget-pin-persistence` PASS before `State: Complete`.
 
 ## References
 
