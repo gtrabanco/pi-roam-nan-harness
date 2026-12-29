@@ -11,6 +11,7 @@
 
 import { Meter } from "@earendil-works/elanor-react";
 import type { IdOf, WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { bool } from "@earendil-works/pi-roam/v1";
 import { rankLabel } from "@earendil-works/pi-roam/v1/mentions";
 import {
 	ErrorLine,
@@ -54,6 +55,7 @@ export const USAGE_COMMAND = "nan-usage";
 /** Whether the provider's usage widget is pinned in the coding rail (a person's own choice, per device). */
 export const WidgetShown = nanProviderWeb.pageSlot<boolean>("widget-shown", {
 	initial: false,
+	stored: { version: 1, schema: bool() },
 });
 
 /** `/nan-usage` in the composer's `/` list: the person's way to ask for the usage card. */

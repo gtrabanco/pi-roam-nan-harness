@@ -16,7 +16,7 @@
 		"typecheck": "bunx tsc -p .",
 		"test": "bun run test:unit && bun run test:page",
 		"test:unit": "bun test --timeout 60000 ./test/*.test.ts",
-		"test:page": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 --test-force-exit 'test/*.test.tsx'",
+		"test:page": "PI_ROAM_BROWSER_TESTS=1 node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 --test-force-exit 'test/*.test.tsx' 'test/full-page/*.test.ts'",
 		"test:node": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 'test/*.test.ts' && node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 --test-force-exit 'test/*.test.tsx'",
 		"probe-prompt-cache": "bun scripts/probe-prompt-cache.ts",
 		"generate-catalog": "bun scripts/generate-catalog.ts",
