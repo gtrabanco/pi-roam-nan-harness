@@ -215,6 +215,8 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
 - **P2** — 2026-12-28, P2 done: `test/usage-timeout.test.ts` lands as the offline regression pin for the restore (4 cases over `refreshImpl`/`secrets.get` seams: 30 s floor, absolute URL, attribution on/off, `ok` snapshot); create recorded as a `path-protection-records@1` row in `decisions.md` (pre-freeze create). `bun test test/usage-timeout.test.ts` green (E4) and red-checked against a `timeoutMs`-dropped copy; typecheck + lint green (E5/E6).
 - **P3** — 2026-12-28, P3 done: full verification gate + unit suite green with the held-constant neighbours (E7/E8): gate receipt 2/2 steps passed (unit 63 pass · 1 skip · 0 fail, page 13 pass), `bun run test:unit` independently 63 pass · 1 skip · 0 fail. Next gap: P4 (release settle after the PR exists) and the final coherence review.
 - **E9** — 2026-12-28 22:43, `bun test test/usage-timeout.test.ts` · exit 0 · 4 pass, 0 fail
+- **E10** — 2026-12-28, `agentic-workflow roadmap fixrow docs/ROADMAP.md '{"issue":15,"url":"https://github.com/gtrabanco/pi-roam-nan-harness/issues/15","topic":"usage-timeout-restoration","status":"done · [#19](https://github.com/gtrabanco/pi-roam-nan-harness/pull/19)","notes":"restore the 30 s usage read …"}'` · exit 0 · `EDIT roadmap.fixRowUpsert — docs/ROADMAP.md · Receipt: pass · Before: 9844a87f · After: 88d1548b`; `agentic-workflow roadmap-settle --root .` · exit 0 · `Roadmap-settle: 5 unit docs checked · 0 fix docs skipped` · `verdict: PASS` · `violations: 0`; `agentic-workflow roadmap check docs/fix/15-usage-timeout-restoration/SPEC.md` · exit 0 · `verdict: PASS` — the P4 validator.
+- **P4** — 2026-12-28, P4 done: branch `fix/15-usage-timeout-restoration` pushed and PR [#19](https://github.com/gtrabanco/pi-roam-nan-harness/pull/19) opened against `main` with `Closes #15`; the `## Fixes` table header was repaired from the scaffold's feature-shaped `| NN | Slug | Status | Depends on | Summary |` (refused by the writer: `Roadmap Fixes table has no issue-keyed column … expected one cell named 'Issue' or '#'`) to the issue-keyed `| Issue | Topic | Status | Depends on | Notes |`, the settled row written through `roadmap fixrow` and the scaffold placeholder row removed. `roadmap-settle` PASS (E10). Next: the final coherence-review leg and its close-out ladder.
 
 ## Acceptance criteria
 
@@ -227,10 +229,13 @@ Formalized from the owner's decision D1 (full restore — the issue's symptom is
 
 ## Next
 
-Execute P1–P4 (the triage block governs; the release-settle task closes the fix row after the PR exists).
+P1–P4 are done and PR #19 is open against `main` with `Closes #15`. Remaining: the relay's final coherence-review leg — fresh-context review of the whole relay result against the charter, then the close-out ladder (gate receipt at the settle head, SHA-bound `/review-change` receipt at the PR head, `runner relay check` PASS before `State: Complete`).
 
 ## References
 
+- Closes #15
+- PR: https://github.com/gtrabanco/pi-roam-nan-harness/pull/19
+- Branch: `fix/15-usage-timeout-restoration`
 - Issue #15 (forge): the tracked issue; PR `Closes #15`
 - Issue #7 + PR #8: the pre-migration measurement and fix (`1c4cd8c`) the migration lost
 - `docs/features/13-pi-provider-core-adoption/SPEC.md`: the adoption's C5/D2 records (attribution identity, engine swap)

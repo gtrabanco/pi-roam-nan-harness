@@ -19,9 +19,9 @@ number. Legacy units (`01`, `02`) predate this rule and keep their numbers.
 
 ## Fixes
 
-| NN | Slug | Status | Depends on | Summary |
+| Issue | Topic | Status | Depends on | Notes |
 |----|------|--------|------------|---------|
-| | | | | |
+| [#15](https://github.com/gtrabanco/pi-roam-nan-harness/issues/15) | usage-timeout-restoration | done · [#19](https://github.com/gtrabanco/pi-roam-nan-harness/pull/19) |  | restore the 30 s usage read (timeout + resolved base URL + attribution header) lost in the pi-provider-core migration (issue #15) |
 
 ## Objectives and phases (optional)
 
