@@ -304,7 +304,7 @@ relay-next: create .agentic-workflow/relays/17-nan-usage-programmatic/ (charter 
 
 ## Next
 
-P1 — the prompt module and its routing test.
+none — the unit shipped and its findings were triaged 2026-12-30 (F1–F3 went the inline correction batch; F4, the kit's auth-per-model skip, is the host kit's own correct skip).
 
 ## References
 
