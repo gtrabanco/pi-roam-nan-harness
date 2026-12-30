@@ -368,11 +368,12 @@ it("opens the usage card when the composer's `/nan-usage` command is typed, with
 });
 
 it("keeps the usage chip's card closed across a narrow→wide viewport crossing", async () => {
-	// The blocking find of the 2026-12-30 external verify: `PickerShell` (the platform's
-	// picker the chip replaced) closes its popover when the viewport narrows and leaves it
-	// closed, so a widening never reopens the card unasked; the chip's own popover must keep
-	// that rule (`overlay-wrappers` roots are open-state controlled by `usePopup()`, so the
-	// stored open would remount the card when the popover's branch renders again).
+	// The blocking find of the 2026-12-30 external verify: the platform's picker shell (the
+	// picker the chip replaced — `plugins/things/picker-shell.tsx`) closes its popover when the
+	// viewport narrows and leaves it closed, so a widening never reopens the card unasked; the
+	// chip's own popover must keep that rule (`overlay-wrappers` roots are open-state controlled
+	// by `usePopup()`, so the stored open would remount the card when the popover's branch
+	// renders again).
 	const page = await componentPage({ viewport: DESKTOP, builtIns: ["things", "preferences", "transcript", "coding"] });
 	await provider(page);
 	page.render(<UsageChip focus={() => {}} insert={() => {}} where={{ workspace: page.team }} />);
