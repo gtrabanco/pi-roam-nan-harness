@@ -1,0 +1,6 @@
+## 2026-12-30T22:30:48Z — fix/18-local-install-cleanup — narrative
+- **Commits:** 0
+- **Files:** —
+- **Summary:** Applied issue #18 (operator actions, no repo code): started the local Pi Roam server, updated the surviving gtrabanco.nan git source from e52370b (1.11.3) to 7f1d5dd (1.12.0) with `pi-roam plugin update`, restarted to apply (pruning the stale 1.11.0 and previous 1.11.3 copies), and verified the three acceptance criteria live — one gtrabanco.nan copy at 1.12.0 and current, a fresh page held the provider thing with 0 new contract_mismatch/not-on-this-host log lines, and a page Refresh stored usage status ok (credits 12717.6 / 14000, 22 by-model rows) and drew the widget charts; the docs-only readback is docs/passive/2026-12-30-local-install-cleanup.md (risk tier passive).
+- **Decisions:** The issue is operator actions, not plugin code: no runtime/test/changeset change and no unit folder. The computed risk tier for the docs-only readback is passive (ceremony tier classify → passive, no executable effect), so ceremony passive add wrote the passive-record@1 carrier and the gate run beside it is bun run check + bun run test exit 0 (check exit 0; unit 67 pass · 1 skip · 0 fail; page 16 pass · 0 fail).
+- **Next:** Owner verifies this PR for issue #18; merging closes the issue.
