@@ -296,6 +296,7 @@ relay-next: create .agentic-workflow/relays/17-nan-usage-programmatic/ (charter 
 - **G1** — 2026-12-30, HEAD 59e3591dcf4fc92bc3604eb5181949c1512dd49b, `bun run check` (with fnm Node 26.15.1 first) · exit 0 · `bun run typecheck` + `bun lint --max-warnings 0 .` (57 files, no problems) + `pi-roam plugin check .` (two pre-existing npm-search warnings, not this unit's) — O6.
 - **G2** — 2026-12-30, HEAD 59e3591dcf4fc92bc3604eb5181949c1512dd49b, `bun run test` (`CHROMIUM_BIN` set to the Playwright cache's Chromium 1260) · exit 0 · `test:unit`: 67 pass · 1 skip · 0 fail across 12 files (the skip is the pre-existing model-provider auth case); `test:page`: 15 pass · 0 fail (14 component + 1 full-page) — O6. Both steps also ran as the `local-gate-result@1` receipt (`gate-receipt run`, exit 0, verdict `pass`, 2/2 steps).
 - **GATE-RAN** — HEAD 59e3591dcf4fc92bc3604eb5181949c1512dd49b | `bun run check && bun run test` (scripts/local-gate.ts, 2/2 steps) | exit 0 | manifest 58da38c77cc69df232700cf129f5f26f5f8580c83e7038fee0490a428aacebf9
+- **P5** — 2026-12-30 19:15 UTC, close-out opened: branch `fix/17-nan-usage-programmatic` pushed (pre-push secret-scan PASS · 591 added lines · 0 findings) and PR [#22](https://github.com/gtrabanco/pi-roam-nan-harness/pull/22) opened against `main` with `Closes #17`; the ROADMAP `## Fixes` row settled to `done · [#22](…)` through `roadmap fixrow --expect 9f8732d4…` (every other cell preserved) and the fix README row set to `done`.
 
 ## Next
 
@@ -304,6 +305,7 @@ P1 — the prompt module and its routing test.
 ## References
 
 - Issue: https://github.com/gtrabanco/pi-roam-nan-harness/issues/17
+- PR: https://github.com/gtrabanco/pi-roam-nan-harness/pull/22 (`Closes #17`)
 - Platform contracts (installed pi-roam 1.12.0): its transcript plugin's `contract.web.ts` (composer parts, `TextItem`), its web api popup and sheet modules, `plugins/things/picker-shell.tsx`
 - Precedents: `docs/fix/16-usage-widget-pin-persistence/SPEC.md` (PR #20), `docs/fix/15-usage-timeout-restoration/SPEC.md` (PR #19)
 - Usage widget feature: `docs/features/02-nan-usage-widget/SPEC.md`
