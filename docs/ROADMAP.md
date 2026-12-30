@@ -21,6 +21,7 @@ number. Legacy units (`01`, `02`) predate this rule and keep their numbers.
 
 | Issue | Topic | Status | Depends on | Notes |
 |----|------|--------|------------|---------|
+| [#17](https://github.com/gtrabanco/pi-roam-nan-harness/issues/17) | nan-usage-programmatic | in-progress |  | `/nan-usage` is programmatic — the composer command opens the figures card page-side (zero model rounds); the worker prompt no longer routes the bare command to the `usage` tool (issue #17) |
 | [#15](https://github.com/gtrabanco/pi-roam-nan-harness/issues/15) | usage-timeout-restoration | done · [#19](https://github.com/gtrabanco/pi-roam-nan-harness/pull/19) |  | restore the 30 s usage read (timeout + resolved base URL + attribution header) lost in the pi-provider-core migration (issue #15) |
 | [#16](https://github.com/gtrabanco/pi-roam-nan-harness/issues/16) | usage-widget-pin-persistence | in-progress |  | the usage widget's rail pin survives a reload — `WidgetShown` declares `stored` (version 1, `bool()`), proven by the repo's first full-page reload test (issue #16, owner decision D1) |
 
