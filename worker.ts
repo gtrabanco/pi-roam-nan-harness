@@ -22,25 +22,16 @@ import { nanProvider } from "./nan-code.ts";
 import { nanProviderPlugin } from "./plugin.ts";
 import { nanAudioConfig } from "./src/server/audio.ts";
 import { audioTools } from "./src/worker/audio-tools.ts";
+import { USAGE_PROMPT_KEY, usagePromptText } from "./src/worker/usage-prompt.ts";
 import { usageTool } from "./src/worker/usage-tool.ts";
 
 /**
- * The kind's prompt section: `/nan-usage`, the composer's `/` entry, reaches
- * the agent as text (no prompt template of that name exists), and this tells
- * it what the person asked for — the NaN provider's usage card.
+ * The kind's prompt section: the NaN usage routing, rendered from its own
+ * module (`src/worker/usage-prompt.ts`) so the text stays testable on its own.
  */
 const USAGE_PROMPT: PromptSection = {
-	key: "nan_usage",
-	render: () =>
-		"A person usually reads the NaN Builders usage themselves: the card's **NaN usage** chip under the composer and " +
-		"the provider's Settings face draw the figures, with Refresh and the sidebar pin — those cost nothing. They send " +
-		"`/nan-usage` (or ask in words) when they want the agent to read the snapshot and comment. On such a message, " +
-		"call the NaN provider's `usage` tool with the provider thing's id and let the card under the call show the " +
-		"figures; say in one line what stands out (credits remaining, cache hit rate, requests) and that the figures are " +
-		'the last snapshot read. If the person also asks to keep the widget in view ("pin it", `/nan-usage widget`), ' +
-		"point at the Show-in-the-sidebar switch on the card or chip — a person's page control, so their toggle keeps it " +
-		"pinned. A typed `--days=N` or a named window is only wording: the tool reads the stored snapshot; refreshing it " +
-		"is the person's Refresh.",
+	key: USAGE_PROMPT_KEY,
+	render: () => usagePromptText(),
 };
 
 export default defineFacet((host, self) => {
@@ -49,7 +40,7 @@ export default defineFacet((host, self) => {
 	// mounts the defense chain with no evidence sink (`sinkMode: "none"`).
 	const workerFacet = defineRoamWorkerFacet(nanDefinition);
 	const harness = workerHarnessPart({
-		prompt: [{ key: USAGE_PROMPT.key, render: () => String(USAGE_PROMPT.render(undefined as never, undefined as never)) }],
+		prompt: [{ key: USAGE_PROMPT_KEY, render: () => usagePromptText() }],
 	});
 	// The interface part (the models tool and the configuration tools are the providers plugin's own) and the request
 	// code, loaded at the first request. The prompt section teaches the agent what `/nan-usage` asks for.
