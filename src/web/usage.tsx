@@ -3,11 +3,14 @@
 // donut — in the coding rail's own section, in the transcript as the `usage`
 // tool's card, and on the composer's chip row: **NaN usage** opens the picker
 // over the providers' holds, whose Refresh and pin run through the page's own
-// holds — no agent round, no tokens. `/nan-usage` in the composer stays the
-// agent's way in, when the person wants the figures read and commented; the
-// pin lives on the card's switch (and the picker's): toggling it writes this
-// page's own slot (`WidgetShown`), which the rail section reads — pinned
-// widgets stay in the rail on every page of this device until unpinning.
+// holds — no agent round, no tokens. Typing the composer's `/nan-usage` command
+// opens that same card from the page (the chip owns it, the `/` list's source
+// asks it open), so the figures and the command cost zero model rounds; a sent
+// `/nan-usage` message reaches the agent, whose prompt section reads the chip as
+// the figures' place. The pin lives on the card's switch (and the picker's):
+// toggling it writes this page's own slot (`WidgetShown`), which the rail
+// section reads — pinned widgets stay in the rail on every page of this device
+// until unpinning.
 
 import { Meter } from "@earendil-works/elanor-react";
 import type { IdOf, WorkspaceId } from "@earendil-works/pi-roam/v1";
@@ -15,14 +18,18 @@ import { bool } from "@earendil-works/pi-roam/v1";
 import { rankLabel } from "@earendil-works/pi-roam/v1/mentions";
 import {
 	ErrorLine,
-	PickerShell,
+	Popover,
 	RowHeading,
 	RowList,
 	RowNote,
+	SheetFrame,
 	SwitchRow,
 	useAction,
 	useMessages,
+	useNarrowViewport,
 	usePageSlot,
+	usePopup,
+	useSheet,
 	useThing,
 	useThings,
 	ValueRow,
@@ -34,7 +41,7 @@ import type {
 	TextSourceProps,
 	ToolCall,
 } from "@earendil-works/pi-roam/v1/web/transcript";
-import { type CSSProperties, useEffect, useMemo } from "react";
+import { type CSSProperties, cloneElement, useEffect, useMemo } from "react";
 import {
 	NanModels,
 	type UsageSnapshot,
@@ -58,7 +65,34 @@ export const WidgetShown = nanProviderWeb.pageSlot<boolean>("widget-shown", {
 	stored: { version: 1, schema: bool() },
 });
 
-/** `/nan-usage` in the composer's `/` list: the person's way to ask for the usage card. */
+/** The card's sheet id on a phone (the chip's own sheet, the field its picker draws in). */
+const CARD_SHEET = "usage-card";
+
+/**
+ * The page's one way to open the usage card from code: the composer's `/nan-usage`
+ * command asks for it, so typing the command draws the figures with zero model
+ * rounds. A request reaches the card's owner — the chip under the composer — and nobody
+ * else: a page with no chip has no card to open, so nothing is left behind.
+ */
+const cardRequests = new Set<() => void>();
+
+/** Asks the composer's usage card to open: no agent round, no tokens. */
+export function openUsageCard(): void {
+	for (const open of cardRequests) open();
+}
+
+/** Listens for a card request; answers the stop. */
+function onUsageCardRequest(open: () => void): () => void {
+	cardRequests.add(open);
+	return () => {
+		cardRequests.delete(open);
+	};
+}
+
+/**
+ * `/nan-usage` in the composer's `/` list: the person's way to ask for the usage card. Typing
+ * the command whole opens the card on the page — the chip's own path, zero tokens.
+ */
 export function UsageCommandSource({ query, report }: TextSourceProps) {
 	const { t } = useMessages(messages);
 	const hint = t("usageCommandHint");
@@ -78,6 +112,10 @@ export function UsageCommandSource({ query, report }: TextSourceProps) {
 				: [];
 		report({ query, items, done: true });
 	}, [query, report, hint]);
+	// The command, whole: the figures card opens here instead of becoming an agent round.
+	useEffect(() => {
+		if (query === USAGE_COMMAND) openUsageCard();
+	}, [query]);
 	return null;
 }
 
@@ -556,36 +594,75 @@ export function UsageActions({
 /** The composer row's chip: opens the usage picker (the providers' snapshots, Refresh and the railpin).
  *
  * It is page code over the holds alone: Refresh calls the thing's `refreshUsage` and the pin writes this
- * page's own slot — no agent, no tool call, no tokens. Where the reader holds none of the providers, nothing.
+ * page's own slot — no agent, no tool call, no tokens. The card is this component's own (the `/nan-usage`
+ * command reaches it through `openUsageCard()`), so it outlives the `/` list that asked for it, and it opens
+ * as a popover beside the chip or a sheet on a phone, as the platform's pickers do. Where the reader holds no
+ * providers, nothing.
  */
 export function UsageChip({ where }: ComposerButtonProps) {
 	const { t } = useMessages(messages);
 	const listed = useThings(where.workspace, { kind: NanModels });
 	const rows = listed.kind === "ready" ? listed.rows : [];
-	if (rows.length === 0) return null;
+	const popup = usePopup();
+	const narrow = useNarrowViewport();
+	const sheet = useSheet();
+	const shown = rows.length > 0;
+	// Two entrances, one open: the chip's own press and the `/nan-usage` command's request. A page without the chip
+	// has no card, so the request is dropped rather than kept as a flag a later mount would open on.
+	useEffect(
+		() =>
+			shown
+				? onUsageCardRequest(() => {
+						if (narrow) sheet.open(CARD_SHEET);
+						else popup.onOpenChange(true);
+					})
+				: undefined,
+		[narrow, sheet, popup, shown],
+	);
+	// The popover gone with the width (the phone's form): it closes (its state is this component's), so widening
+	// again doesn't reopen it unasked — the rule of the platform's picker shell (`plugins/things/picker-shell.tsx`)
+	// that this chip's own picker keeps.
+	if (narrow && popup.open) popup.onOpenChange(false);
+	if (!shown) return null;
+	const body = (
+		<RowList>
+			{rows.map((row) => (
+				<ChipRow
+					key={row.thing}
+					name={row.name}
+					root={where.workspace}
+					thing={row.thing as IdOf<typeof NanModels>}
+				/>
+			))}
+		</RowList>
+	);
+	const trigger = (
+		<button data-nan-usage-chip="" type="button">
+			{t("usageChip")}
+		</button>
+	);
+	if (narrow || sheet.isOpen(CARD_SHEET))
+		return (
+			<>
+				{cloneElement(trigger, { onClick: () => sheet.open(CARD_SHEET) })}
+				{sheet.isOpen(CARD_SHEET) ? (
+					<SheetFrame onClose={sheet.close} title={t("usageChip")}>
+						<div data-nan-usage-picker="">{body}</div>
+					</SheetFrame>
+				) : null}
+			</>
+		);
 	return (
-		<PickerShell
-			align="end"
-			title={t("usageChip")}
-			trigger={
-				<button data-nan-usage-chip="" type="button">
-					{t("usageChip")}
-				</button>
-			}
-		>
-			{() => (
-				<RowList>
-					{rows.map((row) => (
-						<ChipRow
-							key={row.thing}
-							name={row.name}
-							root={where.workspace}
-							thing={row.thing as IdOf<typeof NanModels>}
-						/>
-					))}
-				</RowList>
-			)}
-		</PickerShell>
+		<Popover.Root popup={popup}>
+			<Popover.Trigger render={trigger} />
+			<Popover.Portal>
+				<Popover.Positioner align="end" sideOffset={4}>
+					<Popover.Popup aria-label={t("usageChip")} data-nan-usage-picker="">
+						{body}
+					</Popover.Popup>
+				</Popover.Positioner>
+			</Popover.Portal>
+		</Popover.Root>
 	);
 }
 

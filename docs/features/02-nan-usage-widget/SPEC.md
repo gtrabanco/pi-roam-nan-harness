@@ -53,9 +53,9 @@ format: unit-doc@2
   `PickerShell` over the NaN providers held at the composer's workspace. Each row draws the provider's card from
   its live `usage` member, and carries the same Refresh (`refreshUsage` through `useAction`, the `refresh` tick)
   and pin switch (`widget` tick) — everything the page can do alone. No agent round participates, so reading,
-  refreshing and pinning cost **zero tokens**; `/nan-usage` stays the agent's way in when the person wants the
-  usage read and commented.
-- The agent-facing text of `/nan-usage` keeps its meaning: call `usage`, one outstanding line.
+  refreshing and pinning cost **zero tokens**; the command now opens the card page-side (issue #17) and the
+  agent's `usage` read stays opt-in for commentary (issue #17's routing).
+- The agent-facing text of `/nan-usage` keeps its meaning: a bare command calls nothing — the card is the page's.
 
 ## Non-goals
 
@@ -101,6 +101,7 @@ format: unit-doc@2
   still inserts from the composer, and the rail draws the widget when pinned and nothing when not.
 - **E5** — 2026-12-23, `pi-roam plugin check .` · exit 0 · the pre-existing README-heading warning only.
 - **E7** — 2026-12-23, `npm run test:page` (chip case added) · exit 0 · 9 pass / 0 fail: the composer chip draws,
-  its `PickerShell` opens over the provider rows, and the picker's Refresh (a refused read) lands its error line —
-  page-driven, no tool call.
+  its picker opens over the provider rows, and the picker's Refresh (a refused read) lands its error line —
+  page-driven, no tool call. (`PickerShell` was the picker's shell until issue #17 moved the chip to its own
+  `Popover`/`SheetFrame`.)
 - **E8** — 2026-12-23, `tsc -p .` + `biome check --error-on-warnings .` · exit 0 · clean after the chip landed.
