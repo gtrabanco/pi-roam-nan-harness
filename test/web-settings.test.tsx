@@ -1,7 +1,8 @@
 // The NaN provider's web face in a real Chromium (`componentPage`): the
 // Settings part held as its host holds it, the Make form the host's make step
 // draws, and the usage parts (the card, the transcript's card, the composer's
-// `/nan-usage` list, the chip and its picker, the coding rail's section).
+// `/nan-usage` list and the card its command opens, the chip and its picker,
+// the coding rail's section).
 // These are the tests that would have caught the install failures tsc cannot
 // see — the "Can't find variable: useState" crash (a free variable at render
 // time), the missing `t("key", n)` argument form, the row tokens with no
@@ -337,6 +338,34 @@ it("draws the coding rail's usage card once the widget is pinned, and hides it u
 	assert.deepEqual(page.errors, []);
 });
 
+it("opens the usage card when the composer's `/nan-usage` command is typed, with no agent call", async () => {
+	const page = await componentPage({ builtIns: ["things", "preferences", "transcript", "coding"] });
+	await provider(page);
+	function Composer({ query }: { readonly query: string }) {
+		return (
+			<>
+				<UsageChip focus={() => {}} insert={() => {}} where={{ workspace: page.team }} />
+				<UsageCommandSource
+					query={query}
+					where={{ workspace: page.team }}
+					scope={{ workspace: page.team }}
+					report={() => {}}
+				/>
+			</>
+		);
+	}
+	page.render(<Composer query="nan" />);
+	await page.loaded();
+	assert.equal(document.querySelector("[data-nan-usage]"), null, "no card for a query that is not the command");
+	page.render(<Composer query="nan-usage" />);
+	await waitFor(() => assert.ok(document.querySelector("[data-nan-usage]"), "the figures card"));
+	assert.ok(document.querySelector("[data-nan-usage-chiprow]"), "the provider's row in the card");
+	assert.ok(document.querySelector("[data-nan-usage-credits]"), "the credits head");
+	// The card is the page's: the page called nothing at all, so no agent round ran.
+	assert.deepEqual(page.calls.log, [], "no call: the card is the page's, zero model rounds");
+	assert.deepEqual(page.errors, []);
+});
+
 it("draws the composer chip and its picker; Refresh runs the write through the page", async () => {
 	const page = await componentPage({ builtIns: ["things", "preferences", "transcript", "coding"] });
 	await provider(page);
@@ -354,5 +383,11 @@ it("draws the composer chip and its picker; Refresh runs the write through the p
 	);
 	await page.user.click(await page.screen.findByRole("button", { name: t("usageRefresh") }));
 	await waitFor(() => assert.ok(document.querySelector("[data-error-line]"), "the refusal's line"));
+	// The picker runs on the page: the only call made is the provider's own Refresh.
+	assert.deepEqual(
+		page.calls.log.map((call) => call.method),
+		["refreshUsage"],
+		"only the provider's Refresh ran: no agent call",
+	);
 	assert.deepEqual(page.errors, []);
 });
