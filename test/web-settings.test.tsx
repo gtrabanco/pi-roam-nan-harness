@@ -13,6 +13,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { invalid, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { DESKTOP, PHONE } from "@earendil-works/pi-roam/v1/testing";
 import { componentPage, type ComponentPage } from "@earendil-works/pi-roam/v1/testing/component";
 import { slotOf, useThing } from "@earendil-works/pi-roam/v1/web";
 import type { TextItem, ToolCall } from "@earendil-works/pi-roam/v1/web/transcript";
@@ -363,6 +364,31 @@ it("opens the usage card when the composer's `/nan-usage` command is typed, with
 	assert.ok(document.querySelector("[data-nan-usage-credits]"), "the credits head");
 	// The card is the page's: the page called nothing at all, so no agent round ran.
 	assert.deepEqual(page.calls.log, [], "no call: the card is the page's, zero model rounds");
+	assert.deepEqual(page.errors, []);
+});
+
+it("keeps the usage chip's card closed across a narrow→wide viewport crossing", async () => {
+	// The blocking find of the 2026-12-30 external verify: `PickerShell` (the platform's
+	// picker the chip replaced) closes its popover when the viewport narrows and leaves it
+	// closed, so a widening never reopens the card unasked; the chip's own popover must keep
+	// that rule (`overlay-wrappers` roots are open-state controlled by `usePopup()`, so the
+	// stored open would remount the card when the popover's branch renders again).
+	const page = await componentPage({ viewport: DESKTOP, builtIns: ["things", "preferences", "transcript", "coding"] });
+	await provider(page);
+	page.render(<UsageChip focus={() => {}} insert={() => {}} where={{ workspace: page.team }} />);
+	await page.loaded();
+	await page.user.click(await page.screen.findByRole("button", { name: t("usageChip") }));
+	await waitFor(() => assert.ok(document.querySelector("[data-nan-usage-chiprow]"), "the provider's row in the picker"));
+	// Narrow (phone) while open: the popover's branch is dropped, the card goes with it.
+	await page.setViewport(PHONE);
+	await waitFor(() => assert.equal(document.querySelector("[data-nan-usage-chiprow]"), null, "the card gone with the narrow"));
+	// Widen again (a person resizing the window back): the card stays closed — no unasked reopen.
+	await page.setViewport(DESKTOP);
+	await new Promise((done) => setTimeout(done, 250));
+	assert.equal(document.querySelector("[data-nan-usage-chiprow]"), null, "the card stays closed on widen");
+	// The chip's own press still opens it normally afterwards.
+	await page.user.click(await page.screen.findByRole("button", { name: t("usageChip") }));
+	await waitFor(() => assert.ok(document.querySelector("[data-nan-usage-chiprow]"), "the picker opens again on the chip"));
 	assert.deepEqual(page.errors, []);
 });
 

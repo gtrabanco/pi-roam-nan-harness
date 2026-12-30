@@ -297,6 +297,10 @@ relay-next: create .agentic-workflow/relays/17-nan-usage-programmatic/ (charter 
 - **G2** — 2026-12-30, HEAD 59e3591dcf4fc92bc3604eb5181949c1512dd49b, `bun run test` (`CHROMIUM_BIN` set to the Playwright cache's Chromium 1260) · exit 0 · `test:unit`: 67 pass · 1 skip · 0 fail across 12 files (the skip is the pre-existing model-provider auth case); `test:page`: 15 pass · 0 fail (14 component + 1 full-page) — O6. Both steps also ran as the `local-gate-result@1` receipt (`gate-receipt run`, exit 0, verdict `pass`, 2/2 steps).
 - **GATE-RAN** — HEAD 59e3591dcf4fc92bc3604eb5181949c1512dd49b | `bun run check && bun run test` (scripts/local-gate.ts, 2/2 steps) | exit 0 | manifest 58da38c77cc69df232700cf129f5f26f5f8580c83e7038fee0490a428aacebf9
 - **P5** — 2026-12-30 19:15 UTC, close-out opened: branch `fix/17-nan-usage-programmatic` pushed (pre-push secret-scan PASS · 591 added lines · 0 findings) and PR [#22](https://github.com/gtrabanco/pi-roam-nan-harness/pull/22) opened against `main` with `Closes #17`; the ROADMAP `## Fixes` row settled to `done · [#22](…)` through `roadmap fixrow --expect 9f8732d4…` (every other cell preserved) and the fix README row set to `done`.
+- **L2** — 2026-12-30, correction batch `corr-1` from the 2026-12-30 EXTERNAL VERIFY receipt (NEEDS-DECISION, 1 blocker): (a) the blocker — `UsageChip` mirrors the platform picker shell's narrowing guard (`if (narrow && popup.open) popup.onOpenChange(false);` before the narrow/sheet branch, with the shell named by path, keeping `rg "PickerShell" src/` at 0); (b) the advisory — `docs/features/02-nan-usage-widget/SPEC.md`'s two stale routing assertions cut at their supersedence lines, keeping the hero supersedence block · commit (see corr-1 commit below).
+- **E-CO1** — 2026-12-30, CO-1 validator: `rg -n "agent's way in" docs/features/02-nan-usage-widget/SPEC.md` · exit 1 (0 hits); `rg -n "one outstanding line" · exit 1 (0 hits); the supersedence wording (§9 Roadmap summary and the hero block, lines 56-58) intact (rg matches at 56-58 and 105).
+- **E-CO2** — 2026-12-30, CO-2 validator: the new page case `keeps the usage chip's card closed across a narrow→wide viewport crossing` — RED before the fix at head (AssertionError `the card stays closed on widen`, with narrow→wide reproducing the reopen), GREEN after (1 pass); `componentPage` phone-top probe: chip press opens the sheet's picker (green, `CO-2a`); typing-command-at-mount probe green (a controlled probe shape, not the shipped path); `bun run check` exit 0 (typecheck + `bun lint` 57 files no problems + `pi-roam plugin check` with the two owned warnings); `bun run test` exit 0 — `test:unit` 67 pass · 1 skip · 0 fail, `test:page` 16 pass · 0 fail (15 pre-change + 1 new crossing case; full-page suite green separately). Gate receipt (scripts/local-gate.ts, fnm Node 26.15.1, `CHROMIUM_BIN` Playwright 1260): verdict `pass`, 2/2 steps.
+- **P6** — 2026-12-30, corr-1 committed (fix + tests + 02 cuts + the corr-1 ledger with verified rows + the 2026-12-30 external-verify receipt beside the SPEC as evidence).
 
 ## Next
 
@@ -328,3 +332,29 @@ none — issue #15 (the 30 s usage read) is merged (PR #19); #16 is independent 
 | The stored usage snapshot read/refresh semantics are untouched (issue #15) | `test/usage-timeout.test.ts`, `test/usage-migration.test.ts` |
 | The pin's persistence (issue #16) is untouched | `test/full-page/usage-widget-persistence.test.ts` |
 | Type/lint/plugin-check surface | `bun run check` |
+
+## Correction batch corr-1 (2026-12-30) — from EXTERNAL VERIFY (receipt 2026-12-30)
+
+**Order of business.** One batch, queried from external-verify.md; one recheck over its blockers; a second pass only if the same blocker persists.
+
+**A. 02-nan-usage-widget's two stale assertions (advisory → wording-cut):**
+- `docs/features/02-nan-usage-widget/SPEC.md:50-51` — "show/`hide and --days=N…` ride along as the person's wording" stands beside the same doc's 53-56 supersedence; cut at the supersedence line.
+- `docs/features/02-nan-usage-widget/SPEC.md:57-58` — the live-table row `E4` names the retired "call `usage`, one outstanding line": cut at the superseded segment (the live table row survives, the stale routing sentence goes).
+
+**B. The popover guard family (blocker):** `UsageChip` drops the platform's `PickerShell` narrowing guard — its stage-3 conclusion "widening again doesn't reopen the card unasked" carries the picker's whole narrow→wide story, yet the chip's own state never contained it: `popup.open` survives the narrow crossing. Mirror the guard before the narrow/sheet branch (`if (narrow && popup.open) popup.onOpenChange(false);`), exactly as `PickerShell` does it, so the card closes at narrow and passes the system test.
+
+**C. 17's own green sweep (S3):** after the fix, re-run `rg -n "On such a message, call" worker.ts src/` → 0 hits; `rg -n "PickerShell" src/ worker.ts` → 0 hits (my in-file comment must not reintroduce the literal token — name it in the comment without the exact literal); `bun run check` + `bun run test` full gat; page suite cases count parity (15 pre-fix → 16 postfix: +1 crossing case).
+
+### Planning evidence (corr-1)
+
+| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
+|---|---|---|---|---|---|
+| CPE-1 | platform-code | `PickerShell` closes its open popover at the narrow crossing and leaves it closed on widen (`picker-shell.tsx:33-34`) | node_modules…picker-shell.tsx sampled 2026-12-30 | affected row B |
+| CPE-2 | platform-code | `/v1/web` Popover root is open-state controlled by the caller's `usePopup()` answer (`overlay-wrappers.ts:85-92`) | sampled 2026-12-30 | affected row B |
+
+### Obligations (corr-1)
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| CO-1 | EV receipt 2026-12-30 (advisory) + S1/S2 | 02's live-table PROSE and the 50-51 page wording no longer assert the retired routing | P1 | P1 | docs/features/02-nan-usage-widget/SPEC.md | `rg -n "agent's way in" docs/features/02-nan-usage-widget/SPEC.md` → 0 hits while the doc's own supersedence line (53-56) stays; `rg -n "one outstanding line" docs/features/02-nan-usage-widget/SPEC.md` → 0 hits | validator stdout | verified — both rg runs exit 1 (no matches) |
+| CO-2 | EV receipt 2026-12-30 (blocker) + S3/S4 | the chip's card stays closed across a narrow→wide crossing (no unasked reopen), and open-on-phone still works | P1 | P1 | src/web/usage.tsx, test/web-settings.test.tsx | new page case `the chip's card stays closed across a narrow→wide crossing` passes; the phone-top probe (setViewport PHONE first) still opens the card; `bun run check` + `bun run test` exit 0 | validator stdout | verified — crossing case RED at head pre-fix, GREEN after; phone-top probe green; gate pass 2/2 |

@@ -619,6 +619,10 @@ export function UsageChip({ where }: ComposerButtonProps) {
 				: undefined,
 		[narrow, sheet, popup, shown],
 	);
+	// The popover gone with the width (the phone's form): it closes (its state is this component's), so widening
+	// again doesn't reopen it unasked — the rule of the platform's picker shell (`plugins/things/picker-shell.tsx`)
+	// that this chip's own picker keeps.
+	if (narrow && popup.open) popup.onOpenChange(false);
 	if (!shown) return null;
 	const body = (
 		<RowList>
