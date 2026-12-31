@@ -326,6 +326,19 @@ OPEN rows only:
   P4 docs).
 - **P4** — 2026-12-31, the sibling state landed (commit e9353ad, AC4a's
   correction committed beside it as the unit's doc commit).
+- **L2** — 2026-12-31, the reconciliation PR: the state resolution classed
+  the apply intent `mismatch` (issue #21 already applied on `main` without a
+  branch/PR; issue OPEN; trackers unsent) and the owner answered "Create the
+  PR". Opened PR
+  [#24](https://github.com/gtrabanco/pi-roam-nan-harness/pull/24) on
+  `fix/21-pin-bump-core-1-12-2` with `Closes #21`; re-verified AC1–AC4a in
+  the foreground at `af8b915` (E6); ROADMAP Fixes row #21 settled to
+  `done · [#24](https://github.com/gtrabanco/pi-roam-nan-harness/pull/24)`
+  through `ceremony roadmap row-upsert` with fresh-read CAS (expect
+  `6e74bf2e…`, file sha `eb1f7593…`); `docs/fix/README.md` row #21 set to the
+  same done cell (hand edit — no writer at pin
+  `5.1.0-canary.20261230.1`, disclosed 16/17/18 precedent); journal
+  fragment written through `journal write`.
 
 - **P1** — 2026-12-30, unit cut from the fix template (the runner's
   `unit-doc create` owns the features family only; the 16/17 unit precedents
@@ -355,11 +368,14 @@ OPEN rows only:
 
 ## Next
 
+The reconciliation PR
+[#24](https://github.com/gtrabanco/pi-roam-nan-harness/pull/24)
+(`Closes #21`) is open on `fix/21-pin-bump-core-1-12-2`, awaiting the owner's
+review and merge; the `docs/fix/README.md` row leaves only after that merge.
 The loop's second rotation: the triage findings that are not this unit's
 files (REPOSITORY_STATE F-02 re-freeze, the charter Active-objective move,
 the merge-bound 16/17 rows) sit on the handoff list — owner decisions, not
-lane edits. The PR with `Closes #21` is the next lane action after the
-handoff verdict.
+lane edits.
 
 ## References
 
