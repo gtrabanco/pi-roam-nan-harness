@@ -312,6 +312,15 @@ OPEN rows only:
 - **E5** — 2026-12-31, `rg -n '1\.12\.1' README.md` · no hits (exit 1); row
   13's cell carries the writer-appended dated note (the annotate op, receipt
   pass) — O3's validators (AC4a's state).
+- **E6** — 2026-12-31, reconciliation re-verify at HEAD af8b915 before the
+  reconciliation PR: `bun run check` exit 0 (`no findings`), `bun run
+  test:unit` exit 0 (67 pass · 1 skip · 0 fail), `bun run test:page` exit 0
+  (16 pass · 0 fail); `rg '"pi-provider-core"' package.json bun.lock` →
+  package.json:46 and bun.lock:498 carry `1.12.2` (installed tree reports
+  `1.12.2`); `.changesets/2026-12-31-fix-7fbeb1f4.md` carries `type: fix` /
+  `issue: 21`; `rg -c '1\.12\.1' README.md docs/ROADMAP.md` exit 1 (no hits);
+  `unit-doc 21-pin-bump-core-1-12-2 validate` → `{"ok":true,"violations":[]}`
+  — O1–O4 re-validated in the foreground.
 - **P2** — 2026-12-31, pin bump landed (commit 4d32968).
 - **P3** — 2026-12-31, fragment landed (commit e9353ad carries it beside the
   P4 docs).
