@@ -171,52 +171,11 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
 
 ## Log
 
-- **L1** — 2026-12-28, the issue, verbatim:
-  ```
-  nan-usage: restore the 30 s usage timeout lost in the core migration (intermittent failed snapshots, no charts)
-
-  ## Symptom
-  The usage widget draws no charts: the stored snapshot is `status: "failed"`.
-
-  Evidence, local store (store.sqlite, doc `gtrabanco.nan.usage`, version 2):
-  { "status": "failed", "at": 1798170187492, "days": 30 }
-
-  ## Root cause
-  The pi-provider-core adoption (#13) replaced the hand-rolled usage read with the core's fetchUsageReport, which defaults to USAGE_TIMEOUT_MS = 10000 (verified by importing pi-provider-core/pi-roam). src/server/usage.ts calls it without timeoutMs:
-  const outcome = await fetchUsageReport({ apiKey, window });
-
-  NaN's GET /v1/usage keeps a ~60 s server cache; a cold hit answers in 9.3–9.7 s (measured 2026-12-25, log in #7), warm ~0.2 s. A 10 s timeout races the cold path — the same race PR #8 already fixed pre-migration (USAGE_TIMEOUT_MS 10 s → 30 s in the retired src/nan-usage.ts). The fix was lost in the migration.
-
-  ## Fix
-  Pass the timeout explicitly in src/server/usage.ts:
-  const outcome = await fetchUsageReport({ apiKey, window, timeoutMs: 30_000 });
-
-  Optionally assert the intent in a unit test (the core's 10 s default must not silently return).
-
-  ## Acceptance
-  - [ ] src/server/usage.ts passes timeoutMs (≥ 30 s) on the fetchUsageReport call
-  - [ ] Gate green (bun run check; bun run test unit suite)
-
-  ## Notes
-  Everything else on the widget depends on this: with a failed snapshot the card draws only the error line — charts, credits and calendar never render. Part of the same user report as the pin persistence and the /nan-usage programmatic path (separate issues).
-
-  Automated writed using a AI
-  ```
-
-- **E1** — 2026-12-28, `rg -n "timeoutMs|baseUrl|attribution" src/server/usage.ts` · exit 0 · `115: const attribution = providerAttributionEnabled() ? providerAttributionHeaderValue() : undefined;` · `119: baseUrl: resolveValidatedBaseUrl(),` · `120: timeoutMs: USAGE_TIMEOUT_MS,` · `121: ...(attribution ? { attribution: { [PROVIDER_ATTRIBUTION_HEADER]: attribution } } : {}),` — AC1 validator (O1), all three options on the `fetchUsageReport` call.
-- **E2** — 2026-12-28, `bun run typecheck` · exit 0 · `$ bunx tsc -p .` (P1 validator).
-- **E3** — 2026-12-28, `bun run lint` · exit 0 · `✓ No problems in 52 files [84.66ms]`.
-- **E4** — 2026-12-28, `bun test test/usage-timeout.test.ts` · exit 0 · `4 pass, 0 fail, Ran 4 tests across 1 file` — the P2 validator (O2): timeout `≥ 30_000` (asserted `≠ 10_000`), absolute `https://…/usage?…` URL with `limit=1` and both dates, attribution header present when enabled / absent when disabled (`configureProviderAttribution`), `ok` snapshot stored for the asked window. Red-check: dropping `timeoutMs` from `src/server/usage.ts` turns the suite red (3 pass · 1 fail), restore returns it green.
-- **E5** — 2026-12-28, `bun run typecheck` · exit 0 · `$ bunx tsc -p .` — P2/P3 validator.
-- **E6** — 2026-12-28, `bun run lint` · exit 0 · `✓ No problems in 53 files [99.73ms]`.
-- **E7** — 2026-12-28, `bun scripts/local-gate.ts --json /tmp/gate-p3.json` (PATH with fnm Node v26.15.1) · exit 0 · `local-gate: pass (359397 ms, 2/2 steps passed)` — check step 11 205 ms exit 0, test step 348 191 ms exit 0 (unit suite `63 pass · 1 skip · 0 fail` across 11 files; page suite `13 pass · 0 fail`). P3 validator (O3): the held-constant neighbours `test/usage-migration.test.ts` and `test/media.test.ts` stay green; the gate ran whole, not truncated.
-- **E8** — 2026-12-28, `bun run test:unit` · exit 0 · `63 pass · 1 skip · 0 fail, Ran 64 tests across 11 files` — the P3 unit-suite half, run independently of the gate receipt.
 - **P1** — 2026-12-28 22:25, P1 done: the host `fetchUsageReport` call passes `baseUrl: resolveValidatedBaseUrl()`, `timeoutMs: USAGE_TIMEOUT_MS` (30 s, named local) and the attribution header when `providerAttributionEnabled()` — both branches as the pre-migration client did; typecheck + lint green · ee73a32.
 - **P2** — 2026-12-28, P2 done: `test/usage-timeout.test.ts` lands as the offline regression pin for the restore (4 cases over `refreshImpl`/`secrets.get` seams: 30 s floor, absolute URL, attribution on/off, `ok` snapshot); create recorded as a `path-protection-records@1` row in `decisions.md` (pre-freeze create). `bun test test/usage-timeout.test.ts` green (E4) and red-checked against a `timeoutMs`-dropped copy; typecheck + lint green (E5/E6).
 - **P3** — 2026-12-28, P3 done: full verification gate + unit suite green with the held-constant neighbours (E7/E8): gate receipt 2/2 steps passed (unit 63 pass · 1 skip · 0 fail, page 13 pass), `bun run test:unit` independently 63 pass · 1 skip · 0 fail. Next gap: P4 (release settle after the PR exists) and the final coherence review.
-- **E9** — 2026-12-28 22:43, `bun test test/usage-timeout.test.ts` · exit 0 · 4 pass, 0 fail
-- **E10** — 2026-12-28, `agentic-workflow roadmap fixrow docs/ROADMAP.md '{"issue":15,"url":"https://github.com/gtrabanco/pi-roam-nan-harness/issues/15","topic":"usage-timeout-restoration","status":"done · [#19](https://github.com/gtrabanco/pi-roam-nan-harness/pull/19)","notes":"restore the 30 s usage read …"}'` · exit 0 · `EDIT roadmap.fixRowUpsert — docs/ROADMAP.md · Receipt: pass · Before: 9844a87f · After: 88d1548b`; `agentic-workflow roadmap-settle --root .` · exit 0 · `Roadmap-settle: 5 unit docs checked · 0 fix docs skipped` · `verdict: PASS` · `violations: 0`; `agentic-workflow roadmap check docs/fix/15-usage-timeout-restoration/SPEC.md` · exit 0 · `verdict: PASS` — the P4 validator.
 - **P4** — 2026-12-28, P4 done: branch `fix/15-usage-timeout-restoration` pushed and PR [#19](https://github.com/gtrabanco/pi-roam-nan-harness/pull/19) opened against `main` with `Closes #15`; the `## Fixes` table header was repaired from the scaffold's feature-shaped `| NN | Slug | Status | Depends on | Summary |` (refused by the writer: `Roadmap Fixes table has no issue-keyed column … expected one cell named 'Issue' or '#'`) to the issue-keyed `| Issue | Topic | Status | Depends on | Notes |`, the settled row written through `roadmap fixrow` and the scaffold placeholder row removed. `roadmap-settle` PASS (E10). Next: the final coherence-review leg and its close-out ladder.
+- **P5** — 2026-12-31 — close-out completion recorded: PR #19 merged 2026-12-29 (forge-verified); relay packet State: Complete; relay check PASS (fingerprint af21b4b781cf9023). The stale Next section was refreshed through the direct (typed) Next replace — gate green.
 
 ## Acceptance criteria
 
@@ -229,7 +188,7 @@ Formalized from the owner's decision D1 (full restore — the issue's symptom is
 
 ## Next
 
-P1–P4 are done and PR #19 is open against `main` with `Closes #15`. Remaining: the relay's final coherence-review leg — fresh-context review of the whole relay result against the charter, then the close-out ladder (gate receipt at the settle head, SHA-bound `/review-change` receipt at the PR head, `runner relay check` PASS before `State: Complete`).
+P1–P4 done; PR [#19](https://github.com/gtrabanco/pi-roam-nan-harness/pull/19) merged 2026-12-29 (closes #15). The relay closed: packet `State: Complete` and `relay check` PASS (fingerprint af21b4b781cf9023, re-verified 2026-12-31). Nothing pending on this unit.
 
 ## References
 

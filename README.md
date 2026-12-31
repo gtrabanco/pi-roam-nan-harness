@@ -15,7 +15,7 @@ From git (any machine with Pi Roam ≥ 1.10.0 — the peer range the consumed `p
 pi-roam plugin install git:github.com/gtrabanco/pi-roam-nan-harness
 ```
 
-_Pin a tag to control updates: `git:github.com/gtrabanco/pi-roam-nan-harness@v1.11.0`._
+_Pin a tag to control updates: `git:github.com/gtrabanco/pi-roam-nan-harness@<tag>` (releases are cut from npm's registry — the npm `latest` dist-tag, currently `1.12.0`, names the version a tag would carry; the forge has no git tags yet, so pin after the first tagged release)._
 
 > [!IMPORTANT]
 > **npm sources are not an option yet.** On most Pi Roam installations (command-line installs via `curl | sh`), the Node runtime does not ship `npm`, so `npm:pi-roam-nan-harness` will be refused with "npm isn't available to this Pi" ([ERNDL-1375](https://linear.app/earendil/issue/ERNDL-1375)). Use the **git source** above.

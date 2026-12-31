@@ -462,15 +462,18 @@ REVIEW-VERDICT: PASS
 - **G8** — 2026-12-28, `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 diff-guard --base HEAD` on each of the three commits: `9b0bc42` PASS 72 (+2/−70), 1 file · `d908f4f` PASS 14 (+9/−5), 4 files · `f8da5c6` PASS 5 (+2/−3), 2 files (limit 8 files / 400 lines per commit).
 - **E42** — 2026-12-28, the packet sensors at the head: `agentic-workflow unit-doc 13-pi-provider-core-adoption validate` → `{"ok": true, "violations": []}` · `agentic-workflow relay obligations 13-pi-provider-core-adoption` → 8 rows, 8 verified, 0 open, PASS · `agentic-workflow repository-state docs/workflow/REPOSITORY_STATE.md --today 2026-12-28 --json` → snapshot `2026-12-28-02`, verdict `fresh` · `agentic-workflow relay check 13-pi-provider-core-adoption` → verdict PASS (fingerprint 240f315ec846fef7) with `State: Active` (the Complete flip is the review leg's).
 - **R1** — 2026-12-28, fresh-context final review (relay attempt 1 of 3, cycle 1) at HEAD `427cba8581be2adb411cc3bd2781e36b9c0f66d7` (base `e52370b` = `origin/main`): **REVIEW-PASS**, 0 blocking findings, 6 report-notes, 1 decision-required row resolved on the record (the AGENTS.md peer-law rewrite is issue #13 S4's own instruction, frozen through resolve-repository-state) — the full evidence, per-axis tables and refutations in `review-findings.md`. Gate re-run in the review context: `bun run check` 0 · `bun run build` 0 · `bun run test:unit` 59/1/0 · `bun run test:page` 13/0 · `bun test` (seams+rate-deltas+tooling+sanitizer) 26/0 · AC1/AC5 sweeps 0 hits · AC3 in-process cost-0 + note probes · `generate-catalog` idempotent (fetchedAt-only, reverted) · `--pi-align` strict-refused · obligations 8/0 PASS · secret-scan 0 findings · unit-doc validate ok. The frontmatter `ac-hash: PENDING` repaired to the verified section hash `c6bbec38…f6` (the charter's frozen line; section bytes untouched, diff vs `f64fc1c` empty) — the same hole unit 3 shipped with.
+- **P9** — 2026-12-31 — drift note: the frozen AC6's 'pariety test' typo (review-findings R1 report-note) stands uncorrected — the AC section bytes are frozen (ac-hash c6bbec38); a drive-by byte edit was made today and reverted in the same session (WT verified back to the seal). Correcting it needs the AC re-seal protocol or a dated S# amendment, never a silent byte move.
 
 ## Next
 
 P1–P8 closed and the fresh-context final review passed (attempt 1 of 3,
-REVIEW-PASS at `427cba8` — `review-findings.md`, R1). Remaining before
-`State: Complete` (this closing leg's ladder): push the branch, open the PR
-with `Closes #13` and the unit doc + `review-findings.md` as the verification
-record, emit the SHA-bound `/review-change` receipt at the PR head, record
-`Review: receipt current at <40-hex> · pr <url>`, and `relay check` → PASS.
+REVIEW-PASS at `427cba8` — `review-findings.md`, R1). The closing ladder ran
+end to end: branch pushed, PR [#14](https://github.com/gtrabanco/pi-roam-nan-harness/pull/14)
+opened with `Closes #13` and **merged 2026-12-28**, the SHA-bound
+`/review-change` receipt emitted at the PR head, the relay closed with packet
+`State: Complete` and `relay check` PASS (pre-close fingerprint b6511949e2fa7b1d
+on the record; re-ran 2026-12-31: PASS, current fingerprint a538201ffa4658ef).
+Nothing pending on this unit.
 - **E43** — 2026-12-31, the close-step correction at the unit's own carrier:
   the frontmatter `roadmap_summary` names the engine pin as a live emitter
   input (`docs-generate` reads the frontmatter of every unit folder — the

@@ -276,10 +276,11 @@ relay-next: create .agentic-workflow/relays/16-usage-widget-pin-persistence/ (ch
   - manual checks: 1 — visual: pin the widget in a real build, reload, confirm the rail widget draws with expected styling (DOM assertions automated; visual quality is human-only)
 - **REVIEW-RAN** — HEAD 79b5f456446bcd2f1efefd934c13c059e11ac481 | n/a | n/a | review-mark | n/a | n/a
 - **GATE-RAN** — HEAD 99a0a64b63d84172f6a50b26757b1a266b56392a | bun run check && bun run test (scripts/local-gate.ts, 2/2 steps) | exit 0 | manifest 2708522e065d36311cfc9faf731a333671cf60fc4c50ad903b78a29ee956de53
+- **P4** — 2026-12-31 — close-out completion recorded: PR #20 merged 2026-12-29 (forge-verified); relay packet State: Complete; relay check PASS (fingerprint 5da06ed29fd30424). The stale Next section was refreshed through the direct (typed) Next replace — gate green.
 
 ## Next
 
-Review passed (R1, cycle 1, PASS at 79b5f45). Close-out ladder: push the branch, open the PR with `Closes #16`, post the `/review-change` receipt at the PR head, `runner relay check 16-usage-widget-pin-persistence` PASS before `State: Complete`.
+Review passed (R1, cycle 1, PASS at 79b5f45). The close-out ladder ran end to end: branch pushed (42a240d), PR [#20](https://github.com/gtrabanco/pi-roam-nan-harness/pull/20) opened with `Closes #16` and merged 2026-12-29 with the `/review-change` receipt at the PR head; the relay closed with packet `State: Complete` and `relay check` PASS (fingerprint 5da06ed29fd30424, re-verified 2026-12-31). Nothing pending on this unit.
 
 ## References
 
