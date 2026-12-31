@@ -321,6 +321,16 @@ OPEN rows only:
   `issue: 21`; `rg -c '1\.12\.1' README.md docs/ROADMAP.md` exit 1 (no hits);
   `unit-doc 21-pin-bump-core-1-12-2 validate` → `{"ok":true,"violations":[]}`
   — O1–O4 re-validated in the foreground.
+- **E7** — 2026-12-31, the advisory-fold batch at head 5a412cc: `bun run
+  check` exit 0 (`no findings`);
+  `unit-doc 21-pin-bump-core-1-12-2 validate` → `{"ok":true,"violations":[]}`
+  after the 2/2 line + L3 row edits; `rg -l 'issue: 21' .changesets/` →
+  `.changesets/2026-12-31-fix-7fbeb1f4.md` (type fix, issue 21); `rg -c
+  '1\.12\.1' README.md docs/ROADMAP.md` exit 1 (no hits); `bun run test`
+  exit 0 (unit 67 pass · 1 skip · 0 fail across 12 files; page 16 pass · 0
+  fail); `bun scripts/local-gate.ts --json` → `local-gate: pass (133436 ms,
+  2/2 steps passed)` — the gate's real step count, the number the P5 prose
+  line now carries.
 - **P2** — 2026-12-31, pin bump landed (commit 4d32968).
 - **P3** — 2026-12-31, fragment landed (commit e9353ad carries it beside the
   P4 docs).
