@@ -2,7 +2,7 @@
 type: feature
 scope: large
 ac-hash: c6bbec385131398b42a2226154e3301def754637442f2b3286c640d34f1017f6
-roadmap_summary: Adopt pi-provider-core@1.12.1 as the engine; keep only the NaN catalog + injected NaN data; fold 2026-12-28 credit-rate deltas; retire pi-version-coupled CI + #11 manual parity waves
+roadmap_summary: Adopt pi-provider-core@1.12.2 as the engine; keep only the NaN catalog + injected NaN data; fold 2026-12-28 credit-rate deltas; retire pi-version-coupled CI + #11 manual parity waves
 ---
 
 # 13 — pi-provider-core-adoption
@@ -471,6 +471,14 @@ REVIEW-PASS at `427cba8` — `review-findings.md`, R1). Remaining before
 with `Closes #13` and the unit doc + `review-findings.md` as the verification
 record, emit the SHA-bound `/review-change` receipt at the PR head, record
 `Review: receipt current at <40-hex> · pr <url>`, and `relay check` → PASS.
+- **E43** — 2026-12-31, the close-step correction at the unit's own carrier:
+  the frontmatter `roadmap_summary` names the engine pin as a live emitter
+  input (`docs-generate` reads the frontmatter of every unit folder — the
+  #790 emitter-ownership contract), so its 1.12.1 value moved to 1.12.2
+  with the 2026-12-31 parity bump (issue #21) and the resolution is recorded
+  in the C-02 row of `docs/workflow/REPOSITORY_STATE.md` (snapshot
+  `2026-12-31-01`). The Log/E rows above keep their 2026-12-28 values as the
+  unit's recorded history — never rewritten.
 
 ## References
 
