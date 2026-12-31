@@ -281,6 +281,43 @@ OPEN rows only:
   have done, start the loop again until you fixed full symbol/related stuff
   ```
 
+- **E1** — 2026-12-30/31, the fixture proof (§3's fixtures-before-real-tree):
+  detached worktree `/tmp/aw-pin-fixtures` at base 7f1d5dd, pin bumped to
+  1.12.2 in place — `bun run check` exit 0 (`no findings`), `bun run
+  test:unit` exit 0 (67 pass · 1 skip · 0 fail), `bun run test:page` exit 0
+  (16 pass · 0 fail), `bun install --frozen-lockfile` no changes; plain
+  `bun install` ran the project's own postinstall (trusted once, the
+  protobufjs lifecycle script only). Scratch removed after the run.
+- **G1** — 2026-12-31, `bun scripts/local-gate.ts --json` (the repo's own
+  `local-gate-result@1` writer, 2/2 steps) · verdict pass · check 0.0016s ·
+  test 2:50 (67 pass · 1 skip · 0 fail unit + 16 pass page) · receipt at
+  `/tmp/aw-receipt/local-gate-result.json` (not committed — the unit's
+  evidence rows carry the verdict; the runner's own `gate-receipt run` at
+  pin 5.1.0-canary wrote a degraded skip receipt: the local-gate service is
+  unknown at that pin — recorded here as the honest degraded record).
+- **E2** — 2026-12-31, `rg '"pi-provider-core": "1.12.2"' package.json` ·
+  exit 0 · line 46; `bun install` · exit 0 · `pi-provider-core@1.12.2` moves
+  the lock record; `node_modules/pi-provider-core/package.json` reports
+  `1.12.2` — O1's validators.
+- **E3** — 2026-12-31, `home -c 'bun run check'`... replaced by the real
+  run: `bun run check` at the new pin on this tree · exit 0 (`no findings`),
+  `bun run test:unit` · exit 0 (67 pass · 1 skip · 0 fail), `bun run
+  test:page` · exit 0 (16 pass · 0 fail) — O2's validators, recorded on the
+  commits P2 (4d32968) and the gate receipt G1.
+- **E4** — 2026-12-31, the fragment `.changesets/2026-12-31-fix-7fbeb1f4.md`
+  parses (type fix, issue 21); the ROADMAP Fixes row `[⭢#21](issues/21)`
+  landed through `roadmap fixrow` with the CAS expect (receipt pass,
+  `09bef61a`); the fix README row landed beside the 16/17 rows — O4's
+  validators.
+- **E5** — 2026-12-31, `rg -n '1\.12\.1' README.md` · no hits (exit 1); row
+  13's cell carries the writer-appended dated note (the annotate op, receipt
+  pass) — O3's validators (AC4a's state).
+- **P2** — 2026-12-31, pin bump landed (commit 4d32968).
+- **P3** — 2026-12-31, fragment landed (commit e9353ad carries it beside the
+  P4 docs).
+- **P4** — 2026-12-31, the sibling state landed (commit e9353ad, AC4a's
+  correction committed beside it as the unit's doc commit).
+
 - **P1** — 2026-12-30, unit cut from the fix template (the runner's
   `unit-doc create` owns the features family only; the 16/17 unit precedents
   hand-cut the fix doc and `validate` reads it — this unit does the same).
@@ -302,14 +339,18 @@ OPEN rows only:
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---------------|-----------------|--------------------------------|-------|------|---------------------|-----------|-------------------|--------|
-| O1 | S1 | the engine pin is exactly 1.12.2 on the installed tree | P2 | P2 | implementer | `rg '"pi-provider-core": "1.12.2"' package.json` exits 0; `bun install` exit 0 | the E/P2 row with both outputs | planned |
-| O2 | S1, S2 | the whole engine surface answers for the NaN identity on 1.12.2 with `src/` untouched | P2 | P2 | implementer | `bun run check` exits 0; `bun run test` exits 0 (fnm PATH export) | the gate receipt + both suites' counts | planned |
-| O3 | S1, S3 | the sibling pages stop asserting 1.12.1 | P4 | P4 | implementer | `rg -n '1\.12\.1' README.md` → no hits; row 13's cell carries the dated 1.12.2 note (AC4a, 2026-12-31) | the P4 evidence row | planned |
-| O4 | S1 | the released surface declares the bump (fragment + roadmap row + fix README row) | P3 | P3 | implementer | fragment parse (type fix, issue 21) + `ceremony roadmap read` carries the row | the P3 evidence row | planned |
+| O1 | S1 | the engine pin is exactly 1.12.2 on the installed tree | P2 | P2 | implementer | `rg '"pi-provider-core": "1.12.2"' package.json` exits 0; `bun install` exit 0 | the E/P2 row with both outputs | verified |
+| O2 | S1, S2 | the whole engine surface answers for the NaN identity on 1.12.2 with `src/` untouched | P2 | P2 | implementer | `bun run check` exits 0; `bun run test` exits 0 (fnm PATH export) | the gate receipt + both suites' counts | verified |
+| O3 | S1, S3 | the sibling pages stop asserting 1.12.1 | P4 | P4 | implementer | `rg -n '1\.12\.1' README.md` → no hits; row 13's cell carries the dated 1.12.2 note (AC4a, 2026-12-31) | the P4 evidence row | verified |
+| O4 | S1 | the released surface declares the bump (fragment + roadmap row + fix README row) | P3 | P3 | implementer | fragment parse (type fix, issue 21) + `ceremony roadmap read` carries the row | the P3 evidence row | verified |
 
 ## Next
 
-P1 (freeze): validate this doc, then the CAS row write, then commit the unit.
+The loop's second rotation: the triage findings that are not this unit's
+files (REPOSITORY_STATE F-02 re-freeze, the charter Active-objective move,
+the merge-bound 16/17 rows) sit on the handoff list — owner decisions, not
+lane edits. The PR with `Closes #21` is the next lane action after the
+handoff verdict.
 
 ## References
 
