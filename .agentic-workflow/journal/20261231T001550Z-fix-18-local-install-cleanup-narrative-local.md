@@ -1,0 +1,4 @@
+## 2026-12-31T00:15:50Z — fix/18-local-install-cleanup — narrative
+- **Commits:** 6 (`c0486bc2…38257a7d`)
+- **Files:** 7 files
+- **Summary:** Applied issue #21 through the local apply loop: pi-provider-core pinned exactly at 1.12.2 (fixture-first on a detached worktree, then the tree) — gates green at the new pin (check exit 0; unit 67 pass · 1 skip · 0 fail; page 16 pass · 0 fail); changeset fragment for the released surface; sibling sweep moved README's install line to 1.12.2 and the ROADMAP rows through their writers (fixrow for #21 new row + #16 settle to done · PR merged; annotate for row 13's dated pin note; rowUpsert moved 13's status cell to done — its summary cell is history, never rewritten (AC4a)); the 16/17 merge-bound index rows settled; the interrupted 2026-12-30 verify of #18's readback left no published findings (its blocker-advisory pairs stayed unpublished — readback claims all reproduced) and PR #23 remains the owner's merge gate.
