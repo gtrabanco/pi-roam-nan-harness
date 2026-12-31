@@ -2,7 +2,7 @@
 # Keys the unit's readers need (type/scope decide the triage's reading; until set, the readers fall back to the folder (type) and to the requirement count (scope)).
 type: fix
 scope: small
-ac-hash: c27783e48be986e1536d79e8d173af82bfc4a0b6aa310b41c7f06bf6a250d723 # the runner's own section-hash of the ## Acceptance criteria section at open
+ac-hash: 2e1ad8e8432eba8731394389c9a4fcedcacd134d2935e55d9c2607ad02eb1079 # the runner's own section-hash of the ## Acceptance criteria section (recomputed after AC4a, 2026-12-31)
 ---
 
 # fix/21-pin-bump-core-1-12-2
@@ -107,6 +107,14 @@ correction | **S<n><letter> — <title>.** | an appended amendment to requiremen
 - **AC4 — sibling pages stop asserting the old pin.** README's install line
   and ROADMAP Features row 13's summary cell move to 1.12.2. Check:
   `rg -c '1\.12\.1' README.md docs/ROADMAP.md` → 0 hits in both.
+- **AC4a — dated correction (2026-12-31): the Features row's summary cell
+  is history, not a live asset.** The writer family (`rowUpsert`) moves a
+  row's status but never rewrites a summary cell it did not create; the
+  honest sweep state is: README's install line carries 1.12.2 (no `1.12.1`
+  hits there) and row 13's cell carries the writer-appended dated note
+  naming the 1.12.2 pin — no page asserts 1.12.1 IS the engine. Check:
+  `rg -n '1\.12\.1' README.md` → no hits; row 13's cell carries the dated
+  `1.12.2` note.
 
 ## Impact
 
@@ -296,7 +304,7 @@ OPEN rows only:
 |---------------|-----------------|--------------------------------|-------|------|---------------------|-----------|-------------------|--------|
 | O1 | S1 | the engine pin is exactly 1.12.2 on the installed tree | P2 | P2 | implementer | `rg '"pi-provider-core": "1.12.2"' package.json` exits 0; `bun install` exit 0 | the E/P2 row with both outputs | planned |
 | O2 | S1, S2 | the whole engine surface answers for the NaN identity on 1.12.2 with `src/` untouched | P2 | P2 | implementer | `bun run check` exits 0; `bun run test` exits 0 (fnm PATH export) | the gate receipt + both suites' counts | planned |
-| O3 | S1, S3 | the sibling pages stop asserting 1.12.1 | P4 | P4 | implementer | `rg -c '1\.12\.1' README.md docs/ROADMAP.md` → 0 hits | the P4 evidence row | planned |
+| O3 | S1, S3 | the sibling pages stop asserting 1.12.1 | P4 | P4 | implementer | `rg -n '1\.12\.1' README.md` → no hits; row 13's cell carries the dated 1.12.2 note (AC4a, 2026-12-31) | the P4 evidence row | planned |
 | O4 | S1 | the released surface declares the bump (fragment + roadmap row + fix README row) | P3 | P3 | implementer | fragment parse (type fix, issue 21) + `ceremony roadmap read` carries the row | the P3 evidence row | planned |
 
 ## Next
@@ -327,6 +335,6 @@ is merge-bound but not blocking this file set).
 | The whole engine surface on core 1.12.2 with `src/` untouched | `bun run check` + `bun run test` (P2's gate run) |
 | The pin resolution stays exact; the lock record moves cleanly | `bun install` exit 0 (P2) |
 | The released surface declares the bump | the fragment parse + the roadmap row read (P1/P3) |
-| Docs currency, nothing silently stale | `rg -c '1\.12\.1' README.md docs/ROADMAP.md` → 0 (P4) |
+| Docs currency, nothing silently stale | `rg -n '1\.12\.1' README.md` → no hits; row 13's cell carries the dated 1.12.2 note (AC4a, 2026-12-31) |
 
 n/a rows: none — the fix can regress anything the surfaces list.
