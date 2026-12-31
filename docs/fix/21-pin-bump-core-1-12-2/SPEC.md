@@ -254,7 +254,7 @@ fixtures-before-real-tree contract lives in AC2.
 - P5 — verification: all four AC checks re-run at head + the gate receipt
   through the runner; the loop's re-triage (S3) re-reads the state and moves
   anything it finds to its own next row. (validator: the gate receipt passes
-  3/3 + `runner unit-doc validate` exit 0)
+  2/2 + `runner unit-doc validate` exit 0)
   (Implements: S2, S3)
   - Relevant files: docs/fix/21-pin-bump-core-1-12-2/SPEC.md
 
@@ -340,6 +340,13 @@ OPEN rows only:
   `5.1.0-canary.20261230.1`, disclosed 16/17/18 precedent); journal
   fragment written through `journal write`.
 
+- **L3** — 2026-12-31, advisory fold from the first EXTERNAL VERIFY receipt
+  (docs/fix/21-pin-bump-core-1-12-2/external-verify.md, untracked receipt
+  committed in this batch): P5's validator prose said "the gate receipt
+  passes 3/3" while the repo gate is two steps (scripts/local-gate.ts —
+  check, test), so the line now reads 2/2, matching the recorded G1/E6
+  receipts and the live run; next run on this unit is a delta verdict — its
+  key moves to this batch's head as the commit lands.
 - **P1** — 2026-12-30, unit cut from the fix template (the runner's
   `unit-doc create` owns the features family only; the 16/17 unit precedents
   hand-cut the fix doc and `validate` reads it — this unit does the same).
