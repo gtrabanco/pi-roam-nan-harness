@@ -1,0 +1,5 @@
+## 2026-12-31T21:42:08Z — fix/21-pin-bump-core-1-12-2 — narrative
+- **Commits:** 1 (`5a412cc9…5a412cc9`)
+- **Files:** docs/fix/21-pin-bump-core-1-12-2/SPEC.md, docs/fix/21-pin-bump-core-1-12-2/external-verify.md
+- **Summary:** Folded the first EXTERNAL VERIFY receipt's one advisory on unit 21 (branch fix/21-pin-bump-core-1-12-2, PR #24 docs-only): P5's validator prose corrected 3/3 to the gate's real 2/2 (scripts/local-gate.ts steps are check+test; G1/E6 and the fresh gate receipt 133436ms 2/2 agree), the untracked receipt file committed beside the SPEC edits (5a412cc, tree clean), and the unit doc's ## Log carries the dated L3 correction row; next run on this unit is a delta verdict keyed at the new head.
+- **Next:** Owner: review and merge PR #24 (Closes #21); then remove the 21-pin-bump-core-1-12-2 row from docs/fix/README.md after the merge (no writer) and decide the release train (3 pending fragments). Delta verify after any correction lands, keyed at 5a412cc. Trees clean, nothing pushed: owning the push is yours (branch is a729deb->5a412cc now, PR #24 updates fast-forward).

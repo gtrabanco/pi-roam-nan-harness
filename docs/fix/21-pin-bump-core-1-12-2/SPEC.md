@@ -254,7 +254,7 @@ fixtures-before-real-tree contract lives in AC2.
 - P5 — verification: all four AC checks re-run at head + the gate receipt
   through the runner; the loop's re-triage (S3) re-reads the state and moves
   anything it finds to its own next row. (validator: the gate receipt passes
-  3/3 + `runner unit-doc validate` exit 0)
+  2/2 + `runner unit-doc validate` exit 0)
   (Implements: S2, S3)
   - Relevant files: docs/fix/21-pin-bump-core-1-12-2/SPEC.md
 
@@ -312,12 +312,51 @@ OPEN rows only:
 - **E5** — 2026-12-31, `rg -n '1\.12\.1' README.md` · no hits (exit 1); row
   13's cell carries the writer-appended dated note (the annotate op, receipt
   pass) — O3's validators (AC4a's state).
+- **E6** — 2026-12-31, reconciliation re-verify at HEAD af8b915 before the
+  reconciliation PR: `bun run check` exit 0 (`no findings`), `bun run
+  test:unit` exit 0 (67 pass · 1 skip · 0 fail), `bun run test:page` exit 0
+  (16 pass · 0 fail); `rg '"pi-provider-core"' package.json bun.lock` →
+  package.json:46 and bun.lock:498 carry `1.12.2` (installed tree reports
+  `1.12.2`); `.changesets/2026-12-31-fix-7fbeb1f4.md` carries `type: fix` /
+  `issue: 21`; `rg -c '1\.12\.1' README.md docs/ROADMAP.md` exit 1 (no hits);
+  `unit-doc 21-pin-bump-core-1-12-2 validate` → `{"ok":true,"violations":[]}`
+  — O1–O4 re-validated in the foreground.
+- **E7** — 2026-12-31, the advisory-fold batch at head 5a412cc: `bun run
+  check` exit 0 (`no findings`);
+  `unit-doc 21-pin-bump-core-1-12-2 validate` → `{"ok":true,"violations":[]}`
+  after the 2/2 line + L3 row edits; `rg -l 'issue: 21' .changesets/` →
+  `.changesets/2026-12-31-fix-7fbeb1f4.md` (type fix, issue 21); `rg -c
+  '1\.12\.1' README.md docs/ROADMAP.md` exit 1 (no hits); `bun run test`
+  exit 0 (unit 67 pass · 1 skip · 0 fail across 12 files; page 16 pass · 0
+  fail); `bun scripts/local-gate.ts --json` → `local-gate: pass (133436 ms,
+  2/2 steps passed)` — the gate's real step count, the number the P5 prose
+  line now carries.
 - **P2** — 2026-12-31, pin bump landed (commit 4d32968).
 - **P3** — 2026-12-31, fragment landed (commit e9353ad carries it beside the
   P4 docs).
 - **P4** — 2026-12-31, the sibling state landed (commit e9353ad, AC4a's
   correction committed beside it as the unit's doc commit).
+- **L2** — 2026-12-31, the reconciliation PR: the state resolution classed
+  the apply intent `mismatch` (issue #21 already applied on `main` without a
+  branch/PR; issue OPEN; trackers unsent) and the owner answered "Create the
+  PR". Opened PR
+  [#24](https://github.com/gtrabanco/pi-roam-nan-harness/pull/24) on
+  `fix/21-pin-bump-core-1-12-2` with `Closes #21`; re-verified AC1–AC4a in
+  the foreground at `af8b915` (E6); ROADMAP Fixes row #21 settled to
+  `done · [#24](https://github.com/gtrabanco/pi-roam-nan-harness/pull/24)`
+  through `ceremony roadmap row-upsert` with fresh-read CAS (expect
+  `6e74bf2e…`, file sha `eb1f7593…`); `docs/fix/README.md` row #21 set to the
+  same done cell (hand edit — no writer at pin
+  `5.1.0-canary.20261230.1`, disclosed 16/17/18 precedent); journal
+  fragment written through `journal write`.
 
+- **L3** — 2026-12-31, advisory fold from the first EXTERNAL VERIFY receipt
+  (docs/fix/21-pin-bump-core-1-12-2/external-verify.md, untracked receipt
+  committed in this batch): P5's validator prose said "the gate receipt
+  passes 3/3" while the repo gate is two steps (scripts/local-gate.ts —
+  check, test), so the line now reads 2/2, matching the recorded G1/E6
+  receipts and the live run; next run on this unit is a delta verdict — its
+  key moves to this batch's head as the commit lands.
 - **P1** — 2026-12-30, unit cut from the fix template (the runner's
   `unit-doc create` owns the features family only; the 16/17 unit precedents
   hand-cut the fix doc and `validate` reads it — this unit does the same).
@@ -346,11 +385,14 @@ OPEN rows only:
 
 ## Next
 
+The reconciliation PR
+[#24](https://github.com/gtrabanco/pi-roam-nan-harness/pull/24)
+(`Closes #21`) is open on `fix/21-pin-bump-core-1-12-2`, awaiting the owner's
+review and merge; the `docs/fix/README.md` row leaves only after that merge.
 The loop's second rotation: the triage findings that are not this unit's
 files (REPOSITORY_STATE F-02 re-freeze, the charter Active-objective move,
 the merge-bound 16/17 rows) sit on the handoff list — owner decisions, not
-lane edits. The PR with `Closes #21` is the next lane action after the
-handoff verdict.
+lane edits.
 
 ## References
 
